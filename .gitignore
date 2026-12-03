@@ -40,11 +40,9 @@ coverage.xml
 .sonar-cleanup/
 
 # BEGIN rn-forge agentkit
-.rn-forge/agentkit/*/rendered/
-.rn-forge/agentkit/*/hooks/
-.rn-forge/agentkit/_common/
-.rn-forge/agentkit/state.json
 .rn-forge/agentkit/backups/
+.rn-forge/agentkit/.staging/
+.rn-forge/agentkit/state.lock
 # END rn-forge agentkit
 
 # local settings
