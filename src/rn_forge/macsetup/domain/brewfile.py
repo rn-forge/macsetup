@@ -12,7 +12,9 @@ _HEADERS = {"tap": "## taps", "brew": "## formulae", "cask": "## casks"}
 def _is_dependency(line: str, requested: Collection[str]) -> bool:
     if not line.startswith('brew "'):
         return False
-    return line[len('brew "') :].split('"', 1)[0] not in requested
+    # `brew list` names a tap formula `user/tap/name` by its short name
+    name = line[len('brew "') :].split('"', 1)[0]
+    return name.rsplit("/", 1)[-1] not in requested
 
 
 def _group_start(kind: str, last_type: str) -> list[str]:
