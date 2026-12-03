@@ -58,6 +58,13 @@ def _check_ohmyzsh(report: Report, layout: Layout) -> None:
         )
 
 
+def _check_shkit(report: Report, layout: Layout) -> None:
+    if (layout.rnf_home / "shkit" / "current" / "shkit.sh").is_file():
+        report.add(Status.OK, TOOLCHAIN, "shkit", "shkit present")
+    else:
+        report.add(Status.DRIFT, TOOLCHAIN, "shkit", f"shkit not found — {_INIT}")
+
+
 def _check_runtime_managers(report: Report, layout: Layout, runner: Runner) -> None:
     if runner.which("uv"):
         version = runner.run(["uv", "--version"]).stdout.strip()
@@ -145,6 +152,7 @@ def system_doctor(layout: Layout, env: Mapping[str, str], runner: Runner) -> Rep
     report = Report("system")
     _check_homebrew(report, layout, env, runner)
     _check_ohmyzsh(report, layout)
+    _check_shkit(report, layout)
     _check_runtime_managers(report, layout, runner)
     _check_layout(report, layout)
     _check_relay(report, runner)

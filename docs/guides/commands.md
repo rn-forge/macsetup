@@ -19,7 +19,7 @@ On a blocked network, copy `bootstrap.sh` and a release archive across, then
 install from the archive, naming its version:
 
 ```sh
-. ./bootstrap.sh --archive ~/Downloads/macsetup.tar.gz --version 3.0.1
+. ./bootstrap.sh --archive ~/Downloads/macsetup.tar.gz --version 3.1.0
 ```
 
 Installation creates the
@@ -35,9 +35,10 @@ rnfmac system init
 rnfmac system init --force  # reinstall or reconfigure every component
 ```
 
-It installs Homebrew, the Homebrew Remote Relay, oh-my-zsh and plugins, uv, nvm,
-and SDKMAN in that order, skipping components already present unless `--force`
-is set.
+It installs Homebrew, the Homebrew Remote Relay, shkit, oh-my-zsh and plugins,
+uv, nvm, and SDKMAN in that order, skipping components already present unless
+`--force` is set. On a blocked network, set `RNF_SHKIT_INSTALL_BUNDLE` to a
+shkit release tarball.
 
 Then synchronize whenever configuration changes:
 

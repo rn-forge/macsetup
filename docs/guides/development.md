@@ -45,5 +45,5 @@ runner with `FakeRunner` from `tests/support.py`, which scripts everything but
 `RNF_HOME=/nonexistent-guard task validate`.
 
 `system init` and `system sync` have no tests by convention: they drive real
-Homebrew, oh-my-zsh, uv, nvm and SDKMAN installers without a mockable seam, and
-Sonar excludes them from coverage.
+Homebrew, shkit, oh-my-zsh, uv, nvm and SDKMAN installers without a mockable
+seam, and Sonar excludes them from coverage.

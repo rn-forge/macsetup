@@ -19,7 +19,7 @@ On a fresh machine:
 On a blocked network, copy `bootstrap.sh` and a release archive across, then:
 
 ```sh
-. ./bootstrap.sh --archive ~/Downloads/macsetup.tar.gz --version 3.0.1
+. ./bootstrap.sh --archive ~/Downloads/macsetup.tar.gz --version 3.1.0
 ```
 
 ## Development

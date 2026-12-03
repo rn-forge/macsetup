@@ -105,6 +105,9 @@ class Sandbox:
             (self.home / ".oh-my-zsh" / "custom" / "plugins" / plugin).mkdir(
                 parents=True, exist_ok=True
             )
+        shkit = self.rnf_home / "shkit" / "current"
+        shkit.mkdir(parents=True, exist_ok=True)
+        (shkit / "shkit.sh").write_text("")
         (self.home / ".nvm").mkdir(exist_ok=True)
         (self.home / ".sdkman" / "bin").mkdir(parents=True, exist_ok=True)
         (self.home / ".sdkman" / "bin" / "sdkman-init.sh").write_text("")
