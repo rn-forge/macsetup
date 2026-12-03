@@ -29,14 +29,22 @@ def test_hides_healthy_records_by_default(sandbox, use_runner, rnfmac):
     assert "Homebrew 4.1.0" not in result.out
     assert "nvm present" not in result.out
     assert "macsetup current ->" not in result.out
-    assert "12 ok, 0 warning, 0 drift, 0 error" in result.out
+    assert "13 ok, 0 warning, 0 drift, 0 error" in result.out
 
 
-def test_reports_no_shkit_finding(sandbox, use_runner, rnfmac):
+def test_reports_shkit_present_with_all(sandbox, use_runner, rnfmac):
     healthy(sandbox, use_runner)
-    result = rnfmac("system", "doctor", "--json")
-    payload = json.loads(result.out)
-    assert not [f for f in payload["findings"] if "shkit" in f["code"]]
+    result = rnfmac("system", "doctor", "--all")
+    assert result.code == 0
+    assert "shkit present" in result.out
+
+
+def test_a_missing_shkit_is_drift(sandbox, use_runner, rnfmac):
+    healthy(sandbox, use_runner)
+    shutil.rmtree(sandbox.rnf_home / "shkit")
+    result = rnfmac("system", "doctor")
+    assert result.code == 2
+    assert "shkit not found — run 'rnfmac system init'" in result.err
 
 
 def test_all_includes_healthy_records(sandbox, use_runner, rnfmac):
@@ -46,6 +54,7 @@ def test_all_includes_healthy_records(sandbox, use_runner, rnfmac):
     for text in (
         "Homebrew 4.1.0",
         "oh-my-zsh plugin 'zsh-completions' present",
+        "shkit present",
         "oh-my-zsh present",
         "uv 0.4.0",
         "nvm present",
@@ -64,7 +73,7 @@ def test_exits_2_when_configured_state_has_drifted(sandbox, use_runner, rnfmac):
     result = rnfmac("system", "doctor")
     assert result.code == 2
     assert "nvm not found" in result.err
-    assert "11 ok, 0 warning, 1 drift, 0 error" in result.out
+    assert "12 ok, 0 warning, 1 drift, 0 error" in result.out
 
 
 def test_exits_1_when_the_runtime_layout_is_broken(sandbox, use_runner, rnfmac):
@@ -75,7 +84,7 @@ def test_exits_1_when_the_runtime_layout_is_broken(sandbox, use_runner, rnfmac):
     (sandbox.rnf_home / "completions" / "_rnfmac").unlink()
     result = rnfmac("system", "doctor")
     assert result.code == 1
-    assert "9 ok, 0 warning, 1 drift, 2 error" in result.out
+    assert "10 ok, 0 warning, 1 drift, 2 error" in result.out
 
 
 def test_reports_a_relay_patched_homebrew_with_all(sandbox, use_runner, rnfmac):
@@ -153,7 +162,7 @@ def test_relay_state_is_skipped_when_the_prefix_is_not_a_git_repo(
     result = rnfmac("system", "doctor", "--all")
     assert result.code == 0
     assert "relay" not in result.out
-    assert "11 ok" in result.out
+    assert "12 ok" in result.out
 
 
 def test_json_reports_findings_with_their_macsetup_status(sandbox, use_runner, rnfmac):
@@ -168,4 +177,4 @@ def test_json_reports_findings_with_their_macsetup_status(sandbox, use_runner, r
         "group": "system",
         "category": "toolchain",
     }
-    assert payload["summary"] == {"error": 0, "drift": 1, "warning": 0, "ok": 11}
+    assert payload["summary"] == {"error": 0, "drift": 1, "warning": 0, "ok": 12}

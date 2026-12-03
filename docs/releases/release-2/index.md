@@ -17,7 +17,7 @@ profile loads it without breaking a shell that lacks it.
 
 | Feature | Epic | State |
 | -- | -- | -- |
-| [F2.1 — Install and check shkit as a system component](../../specs/epics/E2-shkit/F2.1-install-shkit.md) | E2 | New |
+| [F2.1 — Install and check shkit as a system component](../../specs/epics/E2-shkit/F2.1-install-shkit.md) | E2 | Active |
 
 <!-- END derived scope -->
 
@@ -31,8 +31,7 @@ profile loads it without breaking a shell that lacks it.
 
 ## Progress
 
-F2.1 is briefed: S2.1.1 is ready to build. S2.1.2 is a `macsetup-config` edit
-made by hand.
+S2.1.1 is closed. S2.1.2, a `macsetup-config` edit made by hand, remains.
 
 ## Commits
 

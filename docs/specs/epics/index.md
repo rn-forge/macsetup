@@ -15,6 +15,6 @@ Jump to:
 | Epic | State | Features | Iterations |
 | -- | -- | -- | -- |
 | [E1 — Port rnfmac to a kiln python-tool](E1-python-tool-port/index.md) | Closed | 5 Closed | release-1 |
-| [E2 — shkit on every host](E2-shkit/index.md) | New | 1 New | release-2 |
+| [E2 — shkit on every host](E2-shkit/index.md) | Active | 1 Active | release-2 |
 
 <!-- END derived epics -->

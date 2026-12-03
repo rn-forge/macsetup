@@ -1,10 +1,12 @@
 """The repository ships only the Python product: the shell product and shkit are gone."""
 
 import importlib.metadata
+import re
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SOURCES_SHKIT = re.compile(r"^\s*(source|\.)\s+\S*shkit\.sh", re.MULTILINE)
 
 RETIRED = [
     "shell",
@@ -33,7 +35,7 @@ def test_nothing_sources_shkit():
         if not name.startswith("docs/specs/")
         and name != "tests/test_repository.py"
         and (ROOT / name).is_file()
-        and "shkit.sh" in (ROOT / name).read_text(errors="ignore")
+        and SOURCES_SHKIT.search((ROOT / name).read_text(errors="ignore"))
     ]
     assert offenders == []
 

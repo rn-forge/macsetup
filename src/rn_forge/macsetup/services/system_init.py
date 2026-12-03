@@ -1,8 +1,9 @@
-"""`rnfmac system init`: install oh-my-zsh and its plugins, nvm and SDKMAN."""
+"""`rnfmac system init`: install shkit, oh-my-zsh and its plugins, nvm and SDKMAN."""
 
 from __future__ import annotations
 
 import shutil
+import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -18,6 +19,7 @@ __all__ = ["system_init"]
 _OHMYZSH_URL = (
     "https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh"
 )
+_SHKIT_URL = "https://github.com/rn-forge/shkit/releases/latest/download/install.sh"
 _NVM_URL = "https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh"
 _SDKMAN_URL = "https://get.sdkman.io?rcupdate=false"
 _PLUGINS = (
@@ -44,6 +46,28 @@ def _prefix(env: Mapping[str, str], runner: Runner) -> str:
     if out.ok and out.stdout.strip():
         return out.stdout.strip()
     raise AppException("cannot find Homebrew — install it before 'system init'")
+
+
+def _shkit(layout: Layout, env: Mapping[str, str], runner: Runner, force: bool) -> None:
+    console.info("Setting up shkit ...")
+    if (layout.rnf_home / "shkit" / "current" / "shkit.sh").is_file() and not force:
+        console.warning("shkit available, skipping ...")
+        return
+    bundle = env.get("RNF_SHKIT_INSTALL_BUNDLE")
+    if bundle:
+        with tempfile.TemporaryDirectory() as tmp:
+            if (
+                runner.stream(["tar", "-xzf", bundle, "-C", tmp]) != 0
+                or runner.stream(["bash", f"{tmp}/install.sh"]) != 0
+            ):
+                raise AppException("shkit installation failed")
+    else:
+        _pipeline(
+            runner,
+            f"curl --proto '=https' --tlsv1.2 -fsSL {_SHKIT_URL} | bash",
+            "shkit",
+        )
+    console.success("shkit setup complete ...")
 
 
 def _ohmyzsh(
@@ -122,20 +146,22 @@ def _sdkman(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
 def system_init(
     layout: Layout, env: Mapping[str, str], runner: Runner, *, force: bool
 ) -> None:
-    """Install oh-my-zsh (with plugins), nvm and SDKMAN, skipping any already present.
+    """Install shkit, oh-my-zsh (with plugins), nvm and SDKMAN, skipping any already present.
 
     Homebrew and uv are not installed here; the bootstrap provides them. With
     *force*, each component is removed and reinstalled.
 
     Args:
         layout: Where the user's home is.
-        env: The process environment (`ZSH_CUSTOM`, `HOMEBREW_PREFIX`).
+        env: The process environment (`ZSH_CUSTOM`, `HOMEBREW_PREFIX`,
+            `RNF_SHKIT_INSTALL_BUNDLE`).
         runner: Runs the installers.
         force: Reinstall components even when present.
 
     Raises:
         AppException: An installer failed, or Homebrew cannot be found.
     """
+    _shkit(layout, env, runner, force)
     _ohmyzsh(layout, env, runner, force)
     if runner.stream(["brew", "install", "bash"]) != 0:
         raise AppException("brew install bash failed")

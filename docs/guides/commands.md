@@ -35,9 +35,10 @@ rnfmac system init
 rnfmac system init --force  # reinstall or reconfigure every component
 ```
 
-It installs Homebrew, the Homebrew Remote Relay, oh-my-zsh and plugins, uv, nvm,
-and SDKMAN in that order, skipping components already present unless `--force`
-is set.
+It installs Homebrew, the Homebrew Remote Relay, shkit, oh-my-zsh and plugins,
+uv, nvm, and SDKMAN in that order, skipping components already present unless
+`--force` is set. On a blocked network, set `RNF_SHKIT_INSTALL_BUNDLE` to a
+shkit release tarball.
 
 Then synchronize whenever configuration changes:
 
