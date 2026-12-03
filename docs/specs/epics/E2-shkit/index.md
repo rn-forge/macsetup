@@ -2,14 +2,15 @@
 
 |  |  |
 | -- | -- |
-| **State** | Active |
+| **State** | Closed |
 | **Start Date** | 2026-12-03 |
+| **Closed Date** | 2026-12-03 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F2.1 — Install and check shkit as a system component](F2.1-install-shkit.md) | Active | release-2 | 1 New · 1 Closed |
+| [F2.1 — Install and check shkit as a system component](F2.1-install-shkit.md) | Closed | release-2 | 2 Closed |
 
 <!-- END derived features -->
 

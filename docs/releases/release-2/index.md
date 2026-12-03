@@ -2,7 +2,9 @@
 
 |  |  |
 | -- | -- |
-| **Status** | planned |
+| **Status** | shipped |
+| **Start Date** | 2026-12-03 |
+| **Finish Date** | 2026-12-03 |
 
 macsetup installs and checks shkit as a machine component, and the shared
 profile loads it without breaking a shell that lacks it.
@@ -17,7 +19,7 @@ profile loads it without breaking a shell that lacks it.
 
 | Feature | Epic | State |
 | -- | -- | -- |
-| [F2.1 — Install and check shkit as a system component](../../specs/epics/E2-shkit/F2.1-install-shkit.md) | E2 | Active |
+| [F2.1 — Install and check shkit as a system component](../../specs/epics/E2-shkit/F2.1-install-shkit.md) | E2 | Closed |
 
 <!-- END derived scope -->
 
@@ -31,12 +33,19 @@ profile loads it without breaking a shell that lacks it.
 
 ## Progress
 
-S2.1.1 is closed. S2.1.2, a `macsetup-config` edit made by hand, remains.
+Every feature of E2 is closed. `system init` installs shkit and `system doctor`
+checks it; the shared profile in `macsetup-config` sources shkit only when it is
+present.
 
 ## Commits
 
 ```bash
 git log --oneline -E --grep='S2\.|F2\.|E2'
+```
+
+```text
+0911404 S2.1.1: system init installs shkit; system doctor checks it
+bc165dc E2, F2.1: plan shkit as a system component; brief S2.1.1; Release 2 planned
 ```
 
 ## Exit criteria
@@ -47,5 +56,8 @@ git log --oneline -E --grep='S2\.|F2\.|E2'
 
 ## Shipped
 
+No Dependabot pull request is open.
+
 | Deliverable | Version | Tag | Commit | Verification |
 | -- | -- | -- | -- | -- |
+| `rn-forge-macsetup` | 3.1.0 | `v3.1.0` | merge of `feature/release-2` | `task validate` (143 tests); `sync`, then a new zsh with shkit present and moved aside, on rohitmacmini |

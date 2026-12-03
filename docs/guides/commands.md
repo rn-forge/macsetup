@@ -19,7 +19,7 @@ On a blocked network, copy `bootstrap.sh` and a release archive across, then
 install from the archive, naming its version:
 
 ```sh
-. ./bootstrap.sh --archive ~/Downloads/macsetup.tar.gz --version 3.0.1
+. ./bootstrap.sh --archive ~/Downloads/macsetup.tar.gz --version 3.1.0
 ```
 
 Installation creates the
