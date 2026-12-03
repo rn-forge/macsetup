@@ -35,8 +35,10 @@ The command `rnfmac` becomes `macsetup`, and every host moves to it.
 
 ## Progress
 
-S3.1.1 is closed: the package installs `macsetup`. Next is S3.1.2, moving each
-host once the release is published.
+S3.1.1 is closed: the package installs `macsetup`, published as `4.0.0` when
+`feature/release-3` merges. S3.1.2 follows the publish: each host re-runs the
+bootstrap line, and `macsetup-config`'s README moves to the new name. F3.1, E3
+and this release close when it does.
 
 ## Commits
 
@@ -45,6 +47,7 @@ git log --oneline -E --grep='S3\.|F3\.|E3'
 ```
 
 ```text
+fa16c88 E3, F3.1, S3.1.1: the command is macsetup; Release 3 started
 ```
 
 ## Exit criteria
@@ -55,5 +58,8 @@ git log --oneline -E --grep='S3\.|F3\.|E3'
 
 ## Shipped
 
+No Dependabot pull request is open.
+
 | Deliverable | Version | Tag | Commit | Verification |
 | -- | -- | -- | -- | -- |
+| `rn-forge-macsetup` | 4.0.0 | `v4.0.0` | merge of `feature/release-3` | `task validate` (145 tests) |
