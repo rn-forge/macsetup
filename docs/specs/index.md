@@ -11,7 +11,7 @@ sections below are derived from the epic, feature and release pages by
 
 | Release | Status | Features |
 | -- | -- | -- |
-| [Release 1 — Python rnfmac](../releases/release-1/index.md) | in progress | 3 Active · 2 Closed |
+| [Release 1 — Python rnfmac](../releases/release-1/index.md) | shipped (2026-12-02) | 5 Closed |
 
 ## Backlog
 

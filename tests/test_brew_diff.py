@@ -175,3 +175,12 @@ def test_brewfile_path_refuses_a_host_outside_hosts(tmp_path, host):
     layout = Layout(user_home=tmp_path, rnf_home=tmp_path / ".rn-forge")
     with pytest.raises(AppException):
         brewfile_path(layout, host)
+
+
+def test_dedupe_keeps_a_requested_formula_from_a_third_party_tap():
+    # `brew list` names a tap formula by its short name; the dump gives the full one
+    dump = 'tap "azure/kubelogin"\nbrew "azure/kubelogin/kubelogin", trusted: true\n'
+    assert dedupe_brewfile(dump, {"kubelogin"}) == (
+        '## taps\ntap "azure/kubelogin"\n\n'
+        '## formulae\nbrew "azure/kubelogin/kubelogin", trusted: true\n'
+    )

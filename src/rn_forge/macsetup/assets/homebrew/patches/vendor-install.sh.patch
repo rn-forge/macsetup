@@ -1,12 +1,13 @@
 diff --git a/Library/Homebrew/cmd/vendor-install.sh b/Library/Homebrew/cmd/vendor-install.sh
-index a4fc1c137c..505362a8b9 100644
+index ec7e08120b..0c49d67e91 100644
 --- a/Library/Homebrew/cmd/vendor-install.sh
 +++ b/Library/Homebrew/cmd/vendor-install.sh
-@@ -93,6 +93,39 @@ check_linux_glibc_version() {
+@@ -107,6 +107,42 @@ check_linux_glibc_version()
    fi
  }
  
-+remote_curl() {
++remote_curl()
++{
 +  local url="${1}"
 +  local output_path="${2}"
 +
@@ -32,17 +33,19 @@ index a4fc1c137c..505362a8b9 100644
 +cleanup: ${cleanup_command}" >&2
 +  fi
 +
-+  ssh "${remote_host}" "${download_command}" && scp "${remote_host}:${remote_location}" "${output_path}"
++  # curl_args may read headers from stdin (--header @-), so feed them to ssh
++  ssh "${remote_host}" "${download_command}" <<<"${CURL_HEADER_INPUT}" &&
++    scp "${remote_host}:${remote_location}" "${output_path}"
 +  local exit_code="$?"
 +
-+  ssh "${remote_host}" "${cleanup_command}" 2>&1
++  ssh "${remote_host}" "${cleanup_command}" </dev/null 2>&1
 +  return "${exit_code}"
 +}
 +
- fetch() {
+ fetch()
+ {
    local -a curl_args
-   local url
-@@ -149,7 +175,11 @@ fetch() {
+@@ -151,7 +187,11 @@ fetch()
      do
        [[ -n "${HOMEBREW_QUIET}" || -n "${first_try}" ]] || ohai "Downloading ${url}" >&2
        first_try=''

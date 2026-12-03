@@ -14,6 +14,6 @@ Jump to:
 
 | Epic | State | Features | Iterations |
 | -- | -- | -- | -- |
-| [E1 — Port rnfmac to a kiln python-tool](E1-python-tool-port/index.md) | Active | 3 Active · 2 Closed | release-1 |
+| [E1 — Port rnfmac to a kiln python-tool](E1-python-tool-port/index.md) | Closed | 5 Closed | release-1 |
 
 <!-- END derived epics -->

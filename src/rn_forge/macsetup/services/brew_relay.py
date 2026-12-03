@@ -193,7 +193,8 @@ def regen_patches(
         mirror: A second directory that receives the same bytes, if given.
 
     Raises:
-        AppException: HEAD is the relay commit.
+        AppException: HEAD is the relay commit, or a managed file has no hand
+            edits; nothing is written then.
     """
     if _is_relay_head(prefix, runner):
         raise AppException(
@@ -202,14 +203,18 @@ def regen_patches(
             "--reset', hand-edit, then --regen.",
             prefix,
         )
+    # Every diff is checked before any is written, so a file without hand edits
+    # never replaces a working patch with an empty one.
+    diffs: dict[str, str] = {}
     for managed in MANAGED_FILES:
-        name = f"{Path(managed).name}.patch"
         diff = runner.run(_git(prefix, "diff", "--no-color", "HEAD", "--", managed))
-        for directory in (patches, mirror):
-            if directory is not None:
-                (directory / name).write_text(diff.stdout)
         if not diff.stdout:
-            console.warning(
+            raise AppException(
                 "no diff found for {} — is it hand-edited in {}?", managed, prefix
             )
+        diffs[f"{Path(managed).name}.patch"] = diff.stdout
+    for name, text in diffs.items():
+        for directory in (patches, mirror):
+            if directory is not None:
+                (directory / name).write_text(text)
         console.success("regenerated {}", name)

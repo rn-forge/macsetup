@@ -131,6 +131,15 @@ def test_regen_refuses_a_relay_head(prefix, runner, tmp_path):
         brew_relay.regen_patches(prefix, tmp_path, runner)
 
 
+def test_regen_refuses_a_file_without_hand_edits_and_writes_nothing(
+    prefix, runner, tmp_path
+):
+    (prefix / MANAGED[0]).write_text(f"edited: {MANAGED[0]}\n")
+    with pytest.raises(Exception, match="no diff found for"):
+        brew_relay.regen_patches(prefix, tmp_path, runner)
+    assert list(tmp_path.glob("*.patch")) == []
+
+
 def test_regen_requires_a_checkout(runner, tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
