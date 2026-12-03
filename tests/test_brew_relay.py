@@ -37,7 +37,7 @@ def prefix(tmp_path, monkeypatch) -> Path:
     subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "baseline")
-    monkeypatch.setenv("RNFMAC_TEST_HOMEBREW_PREFIX", str(repo))
+    monkeypatch.setenv("MACSETUP_TEST_HOMEBREW_PREFIX", str(repo))
     return repo
 
 
@@ -58,7 +58,7 @@ def test_rejects_force_with_reset(prefix, runner, macsetup):
 
 
 def test_a_missing_prefix_is_an_error(prefix, runner, macsetup, tmp_path, monkeypatch):
-    monkeypatch.setenv("RNFMAC_TEST_HOMEBREW_PREFIX", str(tmp_path / "nowhere"))
+    monkeypatch.setenv("MACSETUP_TEST_HOMEBREW_PREFIX", str(tmp_path / "nowhere"))
     result = macsetup("brew", "relay")
     assert result.code == 1
     assert "not compatible with the Homebrew relay" in result.flat
@@ -66,7 +66,7 @@ def test_a_missing_prefix_is_an_error(prefix, runner, macsetup, tmp_path, monkey
 
 def test_a_prefix_inside_another_repo_is_refused(prefix, runner, macsetup, monkeypatch):
     nested = prefix / "Library"
-    monkeypatch.setenv("RNFMAC_TEST_HOMEBREW_PREFIX", str(nested))
+    monkeypatch.setenv("MACSETUP_TEST_HOMEBREW_PREFIX", str(nested))
     result = macsetup("brew", "relay", "--reset")
     assert result.code == 1
     assert "is not the root of its git repository" in result.flat

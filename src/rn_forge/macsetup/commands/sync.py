@@ -14,7 +14,7 @@ def sync() -> None:
     """Pull the config, sync the profile, then sync Homebrew packages and runtimes.
 
     When the config checkout did not exist, it is cloned and nothing is applied.
-    Set RNFMAC_SYNC_PROFILES_ONLY to stop after the profile.
+    Set MACSETUP_SYNC_PROFILES_ONLY to stop after the profile.
     """
     layout = wiring.layout()
     existed = layout.config_home.exists()
@@ -29,8 +29,8 @@ def sync() -> None:
     if messages.strip():
         output.say(messages.rstrip("\n"))
     wiring.apply_environment(env)
-    if wiring.environment().get("RNFMAC_SYNC_PROFILES_ONLY"):
-        console.info("RNFMAC_SYNC_PROFILES_ONLY set — skipping brew and system sync")
+    if wiring.environment().get("MACSETUP_SYNC_PROFILES_ONLY"):
+        console.info("MACSETUP_SYNC_PROFILES_ONLY set — skipping brew and system sync")
         return
     brew.sync()
     system.sync()

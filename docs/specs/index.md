@@ -11,7 +11,7 @@ sections below are derived from the epic, feature and release pages by
 
 | Release | Status | Features |
 | -- | -- | -- |
-| [Release 3 — The command is macsetup](../releases/release-3/index.md) | in progress | 1 Active |
+| [Release 3 — The command is macsetup](../releases/release-3/index.md) | shipped (2026-12-03) | 1 Closed |
 | [Release 2 — shkit on every host](../releases/release-2/index.md) | shipped (2026-12-03) | 1 Closed |
 | [Release 1 — Python rnfmac](../releases/release-1/index.md) | shipped (2026-12-02) | 5 Closed |
 

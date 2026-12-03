@@ -1,6 +1,6 @@
 [project]
 name = "rn-forge-macsetup"
-version = "4.0.0"
+version = "4.1.0"
 description = "macOS system configuration toolkit: bootstrap, sync, and the Homebrew Remote Relay, driven by one CLI, macsetup."
 authors = [
     { name = "Rohit Narayanan", email = "rohit.nn@gmail.com" },

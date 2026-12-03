@@ -12,15 +12,11 @@ from that name.
 
 from __future__ import annotations
 
-import os
 from collections.abc import Sequence
 from importlib.metadata import version
 
 from rn_forge.commons.findings import Finding, Severity
 from rn_forge.tooling.install import Check, PythonTool, ToolHome
-
-LEGACY_LINKS = ("bin/rnfmac", "completions/_rnfmac")
-"""The links an install placed while the command was `rnfmac`."""
 
 
 def check_home(home: ToolHome) -> list[Finding]:
@@ -34,29 +30,12 @@ def check_home(home: ToolHome) -> list[Finding]:
     ]
 
 
-def remove_legacy_links(home: ToolHome) -> None:
-    """Remove the links an install placed while the command was `rnfmac`.
-
-    A link is removed only when it still points where that install put it,
-    through `current`; anything else at the path is not ours and is left.
-    """
-    for relative in LEGACY_LINKS:
-        path = home.root / relative
-        expected = os.path.relpath(home.current / relative, path.parent)
-        if path.is_symlink() and os.readlink(path) == expected:
-            path.unlink()
-
-
 class Tool(PythonTool):
     """`macsetup`: installed with `uv tool install`."""
 
     def checks(self) -> Sequence[Check]:
         """Check the install's home."""
         return (check_home,)
-
-    def migrate(self, frm: str, to: str) -> None:
-        """Remove the links an install from before the rename left behind."""
-        remove_legacy_links(ToolHome(self.name))
 
 
 PRODUCT = Tool(

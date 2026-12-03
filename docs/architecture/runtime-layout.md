@@ -44,11 +44,9 @@ Homebrew and uv when missing, then runs `macsetup self install`, from the latest
 GitHub release or from a local archive supplied with `--archive` and
 `--version`. `macsetup self upgrade` uses the same release layout.
 
-Through 3.1.0 the command was `rnfmac`. An install that replaces such a version
-removes the `bin/rnfmac` and `completions/_rnfmac` links when they still point
-through `macsetup/current`, and leaves anything else at those paths alone. A
-3.1.0 `rnfmac self upgrade` cannot install a later version, since it asks the
-new package for an `rnfmac` script; the bootstrap line does the move instead.
+Through 3.1.0 the command was `rnfmac`. Every host moved to `macsetup` by
+re-running the bootstrap line, and 4.0.0 removed the old links as it did; 4.1.0
+dropped that one-time cleanup.
 
 An upgrade never applies configuration. Run `macsetup sync` separately after
 reviewing it. A local archive can intentionally move to an older build.

@@ -41,4 +41,4 @@ def test_nothing_sources_shkit():
 
 
 def test_version_is_3_0_0():
-    assert importlib.metadata.version("rn-forge-macsetup") == "4.0.0"
+    assert importlib.metadata.version("rn-forge-macsetup") == "4.1.0"
