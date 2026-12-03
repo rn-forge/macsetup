@@ -2,6 +2,6 @@
 
 | Release | Status |
 | -- | -- |
-| [Release 1 — Python rnfmac](release-1/index.md) | in progress |
+| [Release 1 — Python rnfmac](release-1/index.md) | shipped |
 
-Nothing has shipped yet. `0.1.0` is the scaffold.
+Release 1 shipped `3.0.1` on 2026-12-02.
