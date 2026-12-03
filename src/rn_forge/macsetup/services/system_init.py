@@ -51,22 +51,27 @@ def _ohmyzsh(
 ) -> None:
     console.info("Setting up ohmyzsh ...")
     home = layout.user_home / ".oh-my-zsh"
-    if home.is_dir():
-        if not force:
-            console.warning("oh-my-zsh available, skipping ...")
-            return
-        console.warning("Removing existing oh-my-zsh for reinstallation ...")
-        shutil.rmtree(home)
+    if home.is_dir() and not force:
+        console.warning("oh-my-zsh available, skipping ...")
     else:
-        console.info("Installing ohmyzsh ...")
-    _pipeline(
-        runner,
-        f'sh -c "$(curl -fsSL --proto \'=https\' --tlsv1.2 {_OHMYZSH_URL})" "" --unattended',
-        "oh-my-zsh",
-    )
+        if home.is_dir():
+            console.warning("Removing existing oh-my-zsh for reinstallation ...")
+            shutil.rmtree(home)
+        else:
+            console.info("Installing ohmyzsh ...")
+        _pipeline(
+            runner,
+            f'sh -c "$(curl -fsSL --proto \'=https\' --tlsv1.2 {_OHMYZSH_URL})" "" --unattended',
+            "oh-my-zsh",
+        )
+    # Each plugin on its own, so an existing oh-my-zsh still gets a missing one.
     custom = Path(env.get("ZSH_CUSTOM") or home / "custom")
     for name, url in _PLUGINS:
-        if runner.stream(["git", "clone", url, str(custom / "plugins" / name)]) != 0:
+        target = custom / "plugins" / name
+        if target.is_dir():
+            console.warning("plugin {} available, skipping ...", name)
+            continue
+        if runner.stream(["git", "clone", url, str(target)]) != 0:
             raise AppException("cloning {} failed", name)
     console.success("oh-my-zsh setup complete ...")
     console.info("run 'rnfmac profile sync' to setup zsh environment")
