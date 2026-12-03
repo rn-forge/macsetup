@@ -89,6 +89,9 @@ nav:
               - 'F1.3 — Phase 2: port the read-only commands': specs/epics/E1-python-tool-port/F1.3-read-only-commands.md
               - 'F1.4 — Phase 3: port the commands that change the machine': specs/epics/E1-python-tool-port/F1.4-machine-changing-commands.md
               - 'F1.5 — Phase 4: cutover': specs/epics/E1-python-tool-port/F1.5-cutover.md
+          - E2 — shkit on every host:
+              - specs/epics/E2-shkit/index.md
+              - F2.1 — Install and check shkit as a system component: specs/epics/E2-shkit/F2.1-install-shkit.md
       - 'Plan: adopting agentkit practices in macsetup': specs/agentkit-alignment.md
       - 'Plan: macsetup becomes a kiln `python-tool`': specs/python-tool-port.md
       - Ideas:
