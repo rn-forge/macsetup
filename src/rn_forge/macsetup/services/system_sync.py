@@ -1,4 +1,4 @@
-"""`rnfmac system sync`: install the pinned python, node and java runtimes."""
+"""`macsetup system sync`: install the pinned python, node and java runtimes."""
 
 from __future__ import annotations
 

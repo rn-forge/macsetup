@@ -1,4 +1,4 @@
-"""`rnfmac config status`: the config checkout's identity, remote state and local changes."""
+"""`macsetup config status`: the config checkout's identity, remote state and local changes."""
 
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ class ConfigStatus:
             self._text(f"remote:   up to date with origin/{branch}")
             return
         self._text(
-            f"remote:   {behind} commit(s) behind origin/{branch} — run 'rnfmac config pull'"
+            f"remote:   {behind} commit(s) behind origin/{branch} — run 'macsetup config pull'"
         )
         self._text("")
         self._text("incoming:")
@@ -112,7 +112,7 @@ class ConfigStatus:
                 self._block(shown.stdout)
         self._text("")
         self.lines.append(
-            ("notice", "publish with 'rnfmac config push --message <message>'")
+            ("notice", "publish with 'macsetup config push --message <message>'")
         )
 
 

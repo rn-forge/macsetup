@@ -9,7 +9,7 @@ Install on a fresh machine:
 ```
 
 `bootstrap.sh` installs Homebrew and uv when missing, then runs
-`rnfmac self install`. Pass `--force` to reinstall:
+`macsetup self install`. Pass `--force` to reinstall:
 
 ```sh
 . ./bootstrap.sh --force
@@ -24,15 +24,15 @@ install from the archive, naming its version:
 
 Installation creates the
 [versioned runtime layout](../architecture/runtime-layout.md) and exposes
-`rnfmac` in the current shell. It does not apply machine configuration.
+`macsetup` in the current shell. It does not apply machine configuration.
 
 ## Bootstrap and synchronize
 
 Run the bootstrap once as a local administrator:
 
 ```sh
-rnfmac system init
-rnfmac system init --force  # reinstall or reconfigure every component
+macsetup system init
+macsetup system init --force  # reinstall or reconfigure every component
 ```
 
 It installs Homebrew, the Homebrew Remote Relay, shkit, oh-my-zsh and plugins,
@@ -43,19 +43,21 @@ shkit release tarball.
 Then synchronize whenever configuration changes:
 
 ```sh
-rnfmac sync
+macsetup sync
 ```
 
 Sync runs these steps in order:
 
-1. `rnfmac config pull` fast-forwards configuration. If it had to clone the
+1. `macsetup config pull` fast-forwards configuration. If it had to clone the
    checkout, sync stops so you can inspect it before applying anything.
-1. `rnfmac profile sync` renders shared and host profiles, patches `.zprofile`
+1. `macsetup profile sync` renders shared and host profiles, patches `.zprofile`
    and `.zshrc`, and installs the bundled theme and keybindings.
-1. `rnfmac brew sync` installs and removes packages to match the host Brewfile.
-1. `rnfmac system sync` installs configured Python, Node.js, and Java versions.
-   Unresolved or failed versions are skipped while the remaining versions
-   continue; the command exits nonzero after all attempts if any were skipped.
+1. `macsetup brew sync` installs and removes packages to match the host
+   Brewfile.
+1. `macsetup system sync` installs configured Python, Node.js, and Java
+   versions. Unresolved or failed versions are skipped while the remaining
+   versions continue; the command exits nonzero after all attempts if any were
+   skipped.
 
 See the [configuration model](../architecture/config-model.md) for merge and
 update behavior.
@@ -63,19 +65,20 @@ update behavior.
 ## Health and drift
 
 ```sh
-rnfmac doctor
-rnfmac doctor --all
-rnfmac doctor --json
-rnfmac system doctor
-rnfmac profile check
-rnfmac brew diff
-rnfmac brew diff --write
+macsetup doctor
+macsetup doctor --all
+macsetup doctor --json
+macsetup system doctor
+macsetup profile check
+macsetup brew diff
+macsetup brew diff --write
 ```
 
-`rnfmac doctor` combines toolchain, runtime-layout, profile, and package checks
-into one category-grouped report. Healthy records are hidden by default; `--all`
-includes them and `--json` emits every record as JSONL. The same reporting flags
-are available on `system doctor`, `profile check`, and `brew diff`.
+`macsetup doctor` combines toolchain, runtime-layout, profile, and package
+checks into one category-grouped report. Healthy records are hidden by default;
+`--all` includes them and `--json` emits every record as JSONL. The same
+reporting flags are available on `system doctor`, `profile check`, and
+`brew diff`.
 
 Doctor-style checks use these exit codes:
 
@@ -91,10 +94,10 @@ host's Brewfile from installed packages.
 ## Configuration
 
 ```sh
-rnfmac config status
-rnfmac config pull
-rnfmac config push --message "Update host config"
-rnfmac config reset --force
+macsetup config status
+macsetup config pull
+macsetup config push --message "Update host config"
+macsetup config reset --force
 ```
 
 - `status` shows the branch, revision, upstream state, and local changes.
@@ -104,33 +107,33 @@ rnfmac config reset --force
 - `reset --force` discards local changes and resets to `origin/main`; it refuses
   to discard anything without `--force`.
 
-## The rnfmac self lifecycle
+## The macsetup self lifecycle
 
 ```sh
-rnfmac self install
-rnfmac self upgrade
-rnfmac self uninstall
-rnfmac self cleanup
-rnfmac self status
-rnfmac self doctor
+macsetup self install
+macsetup self upgrade
+macsetup self uninstall
+macsetup self cleanup
+macsetup self status
+macsetup self doctor
 ```
 
 These verbs come from `rn-forge-tooling`: `install` and `upgrade` manage the
 versioned installation, `cleanup` removes every installed version except the
 target of `current`, `uninstall` removes the product directory, and `status` and
 `doctor` report on the installation. An upgrade never applies configuration; run
-`rnfmac sync` after reviewing it.
+`macsetup sync` after reviewing it.
 
 ## Homebrew Remote Relay
 
 ```sh
-rnfmac brew relay
-rnfmac brew relay --force
-rnfmac brew relay --reset
-rnfmac brew relay --regen
+macsetup brew relay
+macsetup brew relay --force
+macsetup brew relay --reset
+macsetup brew relay --regen
 ```
 
 See [Homebrew Remote Relay](../architecture/remote-relay.md) for its design,
 environment variables, and patch-authoring workflow.
 
-Run `rnfmac --help` to list the commands and groups.
+Run `macsetup --help` to list the commands and groups.

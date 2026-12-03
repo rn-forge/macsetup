@@ -22,9 +22,9 @@ def healthy(sandbox, use_runner) -> FakeRunner:
     return use_runner(FakeRunner(tools=("brew", "uv"), scripts=scripts))
 
 
-def test_hides_healthy_records_by_default(sandbox, use_runner, rnfmac):
+def test_hides_healthy_records_by_default(sandbox, use_runner, macsetup):
     healthy(sandbox, use_runner)
-    result = rnfmac("system", "doctor")
+    result = macsetup("system", "doctor")
     assert result.code == 0
     assert "Homebrew 4.1.0" not in result.out
     assert "nvm present" not in result.out
@@ -32,24 +32,24 @@ def test_hides_healthy_records_by_default(sandbox, use_runner, rnfmac):
     assert "13 ok, 0 warning, 0 drift, 0 error" in result.out
 
 
-def test_reports_shkit_present_with_all(sandbox, use_runner, rnfmac):
+def test_reports_shkit_present_with_all(sandbox, use_runner, macsetup):
     healthy(sandbox, use_runner)
-    result = rnfmac("system", "doctor", "--all")
+    result = macsetup("system", "doctor", "--all")
     assert result.code == 0
     assert "shkit present" in result.out
 
 
-def test_a_missing_shkit_is_drift(sandbox, use_runner, rnfmac):
+def test_a_missing_shkit_is_drift(sandbox, use_runner, macsetup):
     healthy(sandbox, use_runner)
     shutil.rmtree(sandbox.rnf_home / "shkit")
-    result = rnfmac("system", "doctor")
+    result = macsetup("system", "doctor")
     assert result.code == 2
-    assert "shkit not found — run 'rnfmac system init'" in result.err
+    assert "shkit not found — run 'macsetup system init'" in result.err
 
 
-def test_all_includes_healthy_records(sandbox, use_runner, rnfmac):
+def test_all_includes_healthy_records(sandbox, use_runner, macsetup):
     healthy(sandbox, use_runner)
-    result = rnfmac("system", "doctor", "--all")
+    result = macsetup("system", "doctor", "--all")
     assert result.code == 0
     for text in (
         "Homebrew 4.1.0",
@@ -60,34 +60,34 @@ def test_all_includes_healthy_records(sandbox, use_runner, rnfmac):
         "nvm present",
         "sdkman present",
         "macsetup current ->",
-        "bin/rnfmac linked",
-        "completions/_rnfmac linked",
+        "bin/macsetup linked",
+        "completions/_macsetup linked",
         "Homebrew is on a clean base",
     ):
         assert text in result.out
 
 
-def test_exits_2_when_configured_state_has_drifted(sandbox, use_runner, rnfmac):
+def test_exits_2_when_configured_state_has_drifted(sandbox, use_runner, macsetup):
     healthy(sandbox, use_runner)
     shutil.rmtree(sandbox.home / ".nvm")
-    result = rnfmac("system", "doctor")
+    result = macsetup("system", "doctor")
     assert result.code == 2
     assert "nvm not found" in result.err
     assert "12 ok, 0 warning, 1 drift, 0 error" in result.out
 
 
-def test_exits_1_when_the_runtime_layout_is_broken(sandbox, use_runner, rnfmac):
-    # removing current, bin/rnfmac and the completion link: two errors and one drift
+def test_exits_1_when_the_runtime_layout_is_broken(sandbox, use_runner, macsetup):
+    # removing current, bin/macsetup and the completion link: two errors and one drift
     healthy(sandbox, use_runner)
-    (sandbox.rnf_home / "bin" / "rnfmac").unlink()
+    (sandbox.rnf_home / "bin" / "macsetup").unlink()
     (sandbox.rnf_home / "macsetup" / "current").unlink()
-    (sandbox.rnf_home / "completions" / "_rnfmac").unlink()
-    result = rnfmac("system", "doctor")
+    (sandbox.rnf_home / "completions" / "_macsetup").unlink()
+    result = macsetup("system", "doctor")
     assert result.code == 1
     assert "10 ok, 0 warning, 1 drift, 2 error" in result.out
 
 
-def test_reports_a_relay_patched_homebrew_with_all(sandbox, use_runner, rnfmac):
+def test_reports_a_relay_patched_homebrew_with_all(sandbox, use_runner, macsetup):
     healthy(sandbox, use_runner)
     prefix = sandbox.root / "homebrew-test"
     sandbox.git(
@@ -98,13 +98,13 @@ def test_reports_a_relay_patched_homebrew_with_all(sandbox, use_runner, rnfmac):
         "-m",
         "rn-forge: apply Homebrew remote relay",
     )
-    result = rnfmac("system", "doctor", "--all")
+    result = macsetup("system", "doctor", "--all")
     assert result.code == 0
     assert "Homebrew is patched with the remote relay" in result.out
 
 
-def test_help_describes_the_command(rnfmac):
-    result = rnfmac("system", "doctor", "--help")
+def test_help_describes_the_command(macsetup):
+    result = macsetup("system", "doctor", "--help")
     assert result.code == 0
     assert "system doctor" in result.out
     assert "--all" in result.out
@@ -112,29 +112,29 @@ def test_help_describes_the_command(rnfmac):
 
 
 def test_a_missing_homebrew_is_an_error_and_skips_the_plugin_checks(
-    sandbox, use_runner, rnfmac
+    sandbox, use_runner, macsetup
 ):
     sandbox.install_layout()
     use_runner(FakeRunner())
-    result = rnfmac("system", "doctor")
+    result = macsetup("system", "doctor")
     assert result.code == 1
     assert "homebrew not found" in result.flat
     assert "omz-plugin" not in result.out
     assert "uv not found" in result.err
 
 
-def test_a_missing_plugin_is_drift(sandbox, use_runner, rnfmac):
+def test_a_missing_plugin_is_drift(sandbox, use_runner, macsetup):
     healthy(sandbox, use_runner)
     shutil.rmtree(
         sandbox.home / ".oh-my-zsh" / "custom" / "plugins" / "zsh-autosuggestions"
     )
-    result = rnfmac("system", "doctor")
+    result = macsetup("system", "doctor")
     assert result.code == 2
     assert "oh-my-zsh plugin 'zsh-autosuggestions' missing" in result.flat
 
 
 def test_zsh_custom_relocates_the_plugin_directory(
-    sandbox, use_runner, rnfmac, monkeypatch
+    sandbox, use_runner, macsetup, monkeypatch
 ):
     healthy(sandbox, use_runner)
     shutil.rmtree(sandbox.home / ".oh-my-zsh" / "custom")
@@ -142,11 +142,11 @@ def test_zsh_custom_relocates_the_plugin_directory(
     for plugin in ("zsh-completions", "zsh-autosuggestions", "zsh-syntax-highlighting"):
         (custom / "plugins" / plugin).mkdir(parents=True)
     monkeypatch.setenv("ZSH_CUSTOM", str(custom))
-    assert rnfmac("system", "doctor").code == 0
+    assert macsetup("system", "doctor").code == 0
 
 
 def test_relay_state_is_skipped_when_the_prefix_is_not_a_git_repo(
-    sandbox, use_runner, rnfmac
+    sandbox, use_runner, macsetup
 ):
     sandbox.install_layout()
     sandbox.install_toolchain()
@@ -159,16 +159,18 @@ def test_relay_state_is_skipped_when_the_prefix_is_not_a_git_repo(
             },
         )
     )
-    result = rnfmac("system", "doctor", "--all")
+    result = macsetup("system", "doctor", "--all")
     assert result.code == 0
     assert "relay" not in result.out
     assert "12 ok" in result.out
 
 
-def test_json_reports_findings_with_their_macsetup_status(sandbox, use_runner, rnfmac):
+def test_json_reports_findings_with_their_macsetup_status(
+    sandbox, use_runner, macsetup
+):
     healthy(sandbox, use_runner)
     shutil.rmtree(sandbox.home / ".nvm")
-    result = rnfmac("system", "doctor", "--json")
+    result = macsetup("system", "doctor", "--json")
     assert result.code == 2
     payload = json.loads(result.out)
     nvm = next(f for f in payload["findings"] if f["code"] == "system.nvm")

@@ -131,7 +131,7 @@ def update_config_checkout(layout: Layout, runner: Runner, notify: Notify) -> No
             "--quiet",
             "--include-untracked",
             "--message",
-            "rnfmac config update",
+            "macsetup config update",
         )
     if not _git(layout, runner, "merge", "--quiet", "--ff-only", _REMOTE).ok:
         if stashed:
@@ -141,7 +141,7 @@ def update_config_checkout(layout: Layout, runner: Runner, notify: Notify) -> No
     if stashed and not _git(layout, runner, "stash", "pop", "--quiet").ok:
         raise AppException(
             "local config changes conflict with {} — resolve the conflicts in {}, "
-            "then run 'rnfmac config push --message <message>'",
+            "then run 'macsetup config push --message <message>'",
             _REMOTE,
             config,
         )
@@ -160,7 +160,7 @@ def config_pull(layout: Layout, runner: Runner, url: str, notify: Notify) -> Non
     if _dirty(layout, runner):
         notify(
             "notice",
-            "local config changes are still unpublished — see 'rnfmac config status'",
+            "local config changes are still unpublished — see 'macsetup config status'",
         )
 
 

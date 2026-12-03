@@ -1,7 +1,7 @@
 [project]
 name = "rn-forge-macsetup"
 version = "3.1.0"
-description = "macOS system configuration toolkit: bootstrap, sync, and the Homebrew Remote Relay, driven by one CLI, rnfmac."
+description = "macOS system configuration toolkit: bootstrap, sync, and the Homebrew Remote Relay, driven by one CLI, macsetup."
 authors = [
     { name = "Rohit Narayanan", email = "rohit.nn@gmail.com" },
 ]
@@ -16,7 +16,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 
 [project.scripts]
-rnfmac = "rn_forge.macsetup.main:app"
+macsetup = "rn_forge.macsetup.main:app"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

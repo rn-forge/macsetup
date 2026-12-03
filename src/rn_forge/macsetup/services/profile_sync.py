@@ -1,4 +1,4 @@
-"""`rnfmac profile sync`: render the profile, patch the rc files, install the theme and keybindings."""
+"""`macsetup profile sync`: render the profile, patch the rc files, install the theme and keybindings."""
 
 from __future__ import annotations
 

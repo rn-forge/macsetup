@@ -46,7 +46,7 @@ track = "feature/v1"
 # The command line this repository exposes, read by rn-forge-cli's
 # `CliApp.from_config` and carried as written. `kiln apply` does not read it.
 [cli]
-name = "rnfmac"
+name = "macsetup"
 help = "macOS system configuration: bootstrap, sync, and the Homebrew Remote Relay."
 
 [[cli.commands]]

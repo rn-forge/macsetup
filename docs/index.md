@@ -1,11 +1,11 @@
 # macsetup
 
-macsetup is a macOS system-configuration toolkit driven by one CLI, `rnfmac`:
+macsetup is a macOS system-configuration toolkit driven by one CLI, `macsetup`:
 one-time machine bootstrap, idempotent day-to-day synchronization, and a
 Homebrew Remote Relay for networks that block package downloads.
 
 - [Architecture](architecture/index.md) — how the repo is put together.
-- [Guides](guides/index.md) — how to use `rnfmac` and how to work in the repo.
+- [Guides](guides/index.md) — how to use `macsetup` and how to work in the repo.
 - [Runbooks](runbooks/index.md) — procedures that need judgement.
 - [Reference](reference/python-api.md) — the generated Python API.
 - [Releases](releases/index.md) — what shipped when.

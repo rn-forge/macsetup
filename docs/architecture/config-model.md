@@ -26,7 +26,7 @@ macsetup-config/
 
 ## Profiles and runtime versions
 
-`rnfmac profile sync` renders the shared profile first and the host profile
+`macsetup profile sync` renders the shared profile first and the host profile
 second into `~/.rn-forge/macsetup/profile.zsh`; host settings therefore win when
 both assign the same value. It patches both `.zprofile` and `.zshrc` to source
 the rendered file, backing up existing files first.
@@ -39,29 +39,29 @@ macsetup has no fallback version pins.
 
 To add a machine, create `hosts/<hostname>/profile.zsh` and
 `hosts/<hostname>/Brewfile`, add any host-only runtime versions, publish the
-change, and run `rnfmac sync` on that machine.
+change, and run `macsetup sync` on that machine.
 
 ## Updating the checkout
 
-`rnfmac config pull` clones the repository when it is absent. Otherwise it
+`macsetup config pull` clones the repository when it is absent. Otherwise it
 fast-forwards from `origin/main`; it never merges, rebases, or overwrites
 published history. Uncommitted tracked and untracked changes are carried across
 on a stash and restored afterward. A diverged checkout or stash conflict fails
 loudly for manual resolution.
 
-`rnfmac sync` pulls configuration first so new package and runtime declarations
-apply to the remaining steps. When the checkout did not exist, it bootstraps the
-checkout and stops without applying it, giving you a chance to inspect the
-repository before rerunning sync.
+`macsetup sync` pulls configuration first so new package and runtime
+declarations apply to the remaining steps. When the checkout did not exist, it
+bootstraps the checkout and stops without applying it, giving you a chance to
+inspect the repository before rerunning sync.
 
-Use `rnfmac brew diff --write` to update the current host's Brewfile from
+Use `macsetup brew diff --write` to update the current host's Brewfile from
 installed packages, review the resulting diff, then publish it explicitly:
 
 ```sh
-rnfmac config status
-rnfmac config push --message "Update host config"
+macsetup config status
+macsetup config push --message "Update host config"
 ```
 
-`rnfmac config reset --force` is the only command that discards local
+`macsetup config reset --force` is the only command that discards local
 configuration changes. Without `--force`, it reports what would be lost and
 exits.

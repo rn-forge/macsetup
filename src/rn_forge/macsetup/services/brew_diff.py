@@ -1,4 +1,4 @@
-"""`rnfmac brew diff`: drift between installed Homebrew packages and the host Brewfile."""
+"""`macsetup brew diff`: drift between installed Homebrew packages and the host Brewfile."""
 
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ def brew_diff(
             Status.DRIFT,
             PACKAGES,
             "brewfile-missing",
-            "packages from the Brewfile are missing — run 'rnfmac brew sync'",
+            "packages from the Brewfile are missing — run 'macsetup brew sync'",
         )
     return report
 

@@ -1,4 +1,4 @@
-"""`rnfmac brew sync`: install and clean up Homebrew packages against the host Brewfile."""
+"""`macsetup brew sync`: install and clean up Homebrew packages against the host Brewfile."""
 
 from __future__ import annotations
 

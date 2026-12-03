@@ -4,25 +4,23 @@
 themselves — `install`, `upgrade`, `uninstall`, `cleanup`, `status`, `doctor` —
 come from `rn-forge-tooling`.
 
-The product is `macsetup`, which names its directory under `$RNF_HOME` and keeps
-`config/` and `profile.zsh` beside the tooling's `versions/`. The command it
-installs is `rnfmac`. `PythonTool` derives the script, completion and links
-from the product's name, so each of those steps is run as a copy of this
-product named after the command.
+The product is `macsetup`, which names both the command it installs and its
+directory under `$RNF_HOME`, where it keeps `config/` and `profile.zsh` beside
+the tooling's `versions/`. `PythonTool` derives the script, completion and links
+from that name.
 """
 
 from __future__ import annotations
 
+import os
 from collections.abc import Sequence
-from dataclasses import replace
 from importlib.metadata import version
-from pathlib import Path
 
 from rn_forge.commons.findings import Finding, Severity
-from rn_forge.tooling.install import Check, Link, PythonTool, ToolHome
+from rn_forge.tooling.install import Check, PythonTool, ToolHome
 
-COMMAND = "rnfmac"
-"""The console script this package installs."""
+LEGACY_LINKS = ("bin/rnfmac", "completions/_rnfmac")
+"""The links an install placed while the command was `rnfmac`."""
 
 
 def check_home(home: ToolHome) -> list[Finding]:
@@ -36,29 +34,29 @@ def check_home(home: ToolHome) -> list[Finding]:
     ]
 
 
+def remove_legacy_links(home: ToolHome) -> None:
+    """Remove the links an install placed while the command was `rnfmac`.
+
+    A link is removed only when it still points where that install put it,
+    through `current`; anything else at the path is not ours and is left.
+    """
+    for relative in LEGACY_LINKS:
+        path = home.root / relative
+        expected = os.path.relpath(home.current / relative, path.parent)
+        if path.is_symlink() and os.readlink(path) == expected:
+            path.unlink()
+
+
 class Tool(PythonTool):
-    """`macsetup`: installed with `uv tool install`, as the command `rnfmac`."""
-
-    def _command(self) -> PythonTool:
-        """This product, named after its command."""
-        return replace(self, name=COMMAND)
-
-    def artifacts(self) -> Sequence[Link]:
-        """The links ``bin/rnfmac`` and ``completions/_rnfmac``."""
-        return PythonTool.artifacts(self._command())
-
-    def build(self, release_root: Path, version_dir: Path) -> None:
-        """Install the package at *release_root* into *version_dir*.
-
-        Raises:
-            AppException: ``uv tool install`` failed, or ``rnfmac`` did not print
-                a zsh completion script.
-        """
-        PythonTool.build(self._command(), release_root, version_dir)
+    """`macsetup`: installed with `uv tool install`."""
 
     def checks(self) -> Sequence[Check]:
         """Check the install's home."""
         return (check_home,)
+
+    def migrate(self, frm: str, to: str) -> None:
+        """Remove the links an install from before the rename left behind."""
+        remove_legacy_links(ToolHome(self.name))
 
 
 PRODUCT = Tool(

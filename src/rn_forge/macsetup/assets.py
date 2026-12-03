@@ -1,4 +1,4 @@
-"""The files `rnfmac` installs onto a machine, shipped as package data.
+"""The files `macsetup` installs onto a machine, shipped as package data.
 
 They are the zsh theme and macOS keybindings that `profile sync` installs, and the
 Homebrew Remote Relay patches and download strategy that `brew relay` applies.

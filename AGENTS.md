@@ -9,12 +9,13 @@ are in [README.md](README.md). This file holds what an agent needs beyond that.
   `task`, and a generated file is changed through
   `.rn-forge/kiln/config.toml`.
 - The package is `rn-forge-macsetup`, imported as `rn_forge.macsetup`; the
-  command it installs is `rnfmac`, and the product directory under `$RNF_HOME`
-  is `macsetup`.
+  command it installs and its product directory under `$RNF_HOME` are both
+  `macsetup`. Through 3.1.0 the command was `rnfmac`; closed specs and release
+  pages keep that name as history.
 
 ## Guardrails
 
-- Never run `rnfmac self install`, `cleanup`, `uninstall` or `bootstrap.sh`
+- Never run `macsetup self install`, `cleanup`, `uninstall` or `bootstrap.sh`
   against the real home. `$RNF_HOME` is exported in the owner's shell: set
   `RNF_HOME` (and `HOME`) to a scratch directory first. `self uninstall`
   removes the whole `$RNF_HOME/macsetup/` directory, including the `config/`

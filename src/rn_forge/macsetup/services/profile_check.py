@@ -1,4 +1,4 @@
-"""`rnfmac profile check`: does the installed profile match what `profile sync` would render?"""
+"""`macsetup profile check`: does the installed profile match what `profile sync` would render?"""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ __all__ = ["profile_check", "render_profile"]
 
 PROFILE = "profile"
 _PROFILE_FILE = "profile.zsh"
-_SYNC = "run 'rnfmac profile sync'"
+_SYNC = "run 'macsetup profile sync'"
 
 
 def render_profile(layout: Layout, host: str) -> bytes:

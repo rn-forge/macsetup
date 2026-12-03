@@ -1,4 +1,4 @@
-"""The `brew` group: `rnfmac brew diff`."""
+"""The `brew` group: `macsetup brew diff`."""
 
 from __future__ import annotations
 
