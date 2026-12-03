@@ -1,4 +1,4 @@
-"""`rnfmac doctor`: one read-only sweep over the system, profile and brew checks."""
+"""`macsetup doctor`: one read-only sweep over the system, profile and brew checks."""
 
 from __future__ import annotations
 

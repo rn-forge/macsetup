@@ -73,7 +73,7 @@ class Run:
         script = (
             f". {BOOTSTRAP} {' '.join(args)}; "
             'print -r -- "rc=$?"; print -r -- "PATH=$PATH"; '
-            "typeset -f rnfmac_bootstrap >/dev/null && print leaked; print alive"
+            "typeset -f macsetup_bootstrap >/dev/null && print leaked; print alive"
         )
         env = {
             "HOME": str(self.home),
@@ -99,7 +99,7 @@ def _line(result: subprocess.CompletedProcess[str], prefix: str) -> str:
     return next(x for x in result.stdout.splitlines() if x.startswith(prefix))
 
 
-def test_installs_homebrew_uv_and_rnfmac(run):
+def test_installs_homebrew_uv_and_macsetup(run):
     result = run.run()
     assert "rc=0" in result.stdout, result.stderr
     calls = run.calls()
@@ -107,11 +107,11 @@ def test_installs_homebrew_uv_and_rnfmac(run):
     assert "raw.githubusercontent.com/Homebrew/install/HEAD/install.sh" in calls[0]
     assert calls[1:] == [
         "brew install uv",
-        f"uvx --from {GIT_URL} rnfmac self install",
+        f"uvx --from {GIT_URL} macsetup self install",
     ]
     assert _line(result, "PATH=").startswith(f"PATH={run.rnf_home}/bin:")
-    assert "rnfmac system init" in result.stdout + result.stderr
-    assert "rnfmac sync" in result.stdout + result.stderr
+    assert "macsetup system init" in result.stdout + result.stderr
+    assert "macsetup sync" in result.stdout + result.stderr
     assert "leaked" not in result.stdout
 
 
@@ -144,7 +144,7 @@ def test_archive_installs_from_the_file(run, tmp_path):
     result = run.run("--archive", str(archive), "--version", "1.2.3")
     assert "rc=0" in result.stdout, result.stderr
     assert (
-        f"uvx --from {archive} rnfmac self install --archive {archive} --version 1.2.3"
+        f"uvx --from {archive} macsetup self install --archive {archive} --version 1.2.3"
         in run.calls()
     )
     assert "git+" not in run.log.read_text()

@@ -19,7 +19,7 @@ def render(sandbox) -> bytes:
 
 
 def synced(sandbox) -> None:
-    """Leave the sandbox as `rnfmac profile sync` would."""
+    """Leave the sandbox as `macsetup profile sync` would."""
     layout = Layout(sandbox.home, sandbox.rnf_home)
     layout.rendered_profile.write_bytes(render(sandbox))
     block = f"\n{layout.marker}\n{layout.source_line}\n"
@@ -28,9 +28,9 @@ def synced(sandbox) -> None:
             handle.write(block)
 
 
-def test_hides_healthy_records_by_default(sandbox, rnfmac):
+def test_hides_healthy_records_by_default(sandbox, macsetup):
     synced(sandbox)
-    result = rnfmac("profile", "check")
+    result = macsetup("profile", "check")
     assert result.code == 0
     for text in (
         "rendered profile.zsh is up to date",
@@ -41,9 +41,9 @@ def test_hides_healthy_records_by_default(sandbox, rnfmac):
     assert "3 ok, 0 warning, 0 drift, 0 error" in result.out
 
 
-def test_all_includes_healthy_records(sandbox, rnfmac):
+def test_all_includes_healthy_records(sandbox, macsetup):
     synced(sandbox)
-    result = rnfmac("profile", "check", "--all")
+    result = macsetup("profile", "check", "--all")
     assert result.code == 0
     for text in (
         "rendered profile.zsh is up to date",
@@ -53,42 +53,42 @@ def test_all_includes_healthy_records(sandbox, rnfmac):
         assert text in result.out
 
 
-def test_warns_but_succeeds_without_a_profile_for_the_host(sandbox, rnfmac):
+def test_warns_but_succeeds_without_a_profile_for_the_host(sandbox, macsetup):
     (sandbox.config / "hosts" / "testhost" / "profile.zsh").unlink()
-    result = rnfmac("profile", "check")
+    result = macsetup("profile", "check")
     assert result.code == 0
     assert "no profile for host 'testhost'" in result.flat
     assert "0 ok, 1 warning, 0 drift, 0 error" in result.out
 
 
-def test_flags_a_stale_rendered_profile(sandbox, rnfmac):
+def test_flags_a_stale_rendered_profile(sandbox, macsetup):
     synced(sandbox)
     with (sandbox.config / "shared" / "profile.zsh").open("a") as handle:
         handle.write("\n# drift\n")
-    result = rnfmac("profile", "check")
+    result = macsetup("profile", "check")
     assert result.code == 2
     assert "rendered profile.zsh is stale" in result.flat
 
 
-def test_flags_a_missing_rendered_profile(sandbox, rnfmac):
-    result = rnfmac("profile", "check")
+def test_flags_a_missing_rendered_profile(sandbox, macsetup):
+    result = macsetup("profile", "check")
     assert result.code == 2
     assert "no rendered profile at" in result.flat
 
 
-def test_flags_missing_rc_file_patches(sandbox, rnfmac):
+def test_flags_missing_rc_file_patches(sandbox, macsetup):
     synced(sandbox)
     (sandbox.home / ".zprofile").write_text("")
     (sandbox.home / ".zshrc").write_text("")
-    result = rnfmac("profile", "check")
+    result = macsetup("profile", "check")
     assert result.code == 2
     assert ".zprofile is missing the macsetup marker" in result.flat
     assert ".zshrc is missing the macsetup marker" in result.flat
 
 
-def test_emits_clean_json_with_the_profile_group(sandbox, rnfmac):
+def test_emits_clean_json_with_the_profile_group(sandbox, macsetup):
     synced(sandbox)
-    result = rnfmac("profile", "check", "--json")
+    result = macsetup("profile", "check", "--json")
     assert result.code == 0
     payload = json.loads(result.out)
     assert {f["details"]["group"] for f in payload["findings"]} == {"profile"}
@@ -96,25 +96,25 @@ def test_emits_clean_json_with_the_profile_group(sandbox, rnfmac):
     assert "[info]" not in result.out
 
 
-def test_help_describes_the_command(rnfmac):
-    result = rnfmac("profile", "check", "--help")
+def test_help_describes_the_command(macsetup):
+    result = macsetup("profile", "check", "--help")
     assert result.code == 0
     assert "profile check" in result.out
     assert "--all" in result.out
 
 
-def test_a_missing_shared_source_is_an_error(sandbox, rnfmac):
+def test_a_missing_shared_source_is_an_error(sandbox, macsetup):
     synced(sandbox)
     (sandbox.config / "shared" / "aliases.zsh").unlink()
-    result = rnfmac("profile", "check")
+    result = macsetup("profile", "check")
     assert result.code == 1
     assert "cannot render the profile" in result.flat
 
 
-def test_a_source_line_alone_does_not_count_as_patched(sandbox, rnfmac):
+def test_a_source_line_alone_does_not_count_as_patched(sandbox, macsetup):
     synced(sandbox)
     layout = Layout(sandbox.home, sandbox.rnf_home)
     (sandbox.home / ".zshrc").write_text(layout.source_line + "\n")
-    result = rnfmac("profile", "check")
+    result = macsetup("profile", "check")
     assert result.code == 2
     assert ".zshrc is missing" in result.flat

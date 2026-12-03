@@ -53,58 +53,60 @@ def assert_clean_base(repo: Path) -> None:
     assert git(repo, "log", "-1", "--pretty=%s").strip() == "baseline"
 
 
-def test_rejects_force_with_reset(prefix, runner, rnfmac):
-    assert rnfmac("brew", "relay", "--force", "--reset").code == 2
+def test_rejects_force_with_reset(prefix, runner, macsetup):
+    assert macsetup("brew", "relay", "--force", "--reset").code == 2
 
 
-def test_a_missing_prefix_is_an_error(prefix, runner, rnfmac, tmp_path, monkeypatch):
+def test_a_missing_prefix_is_an_error(prefix, runner, macsetup, tmp_path, monkeypatch):
     monkeypatch.setenv("RNFMAC_TEST_HOMEBREW_PREFIX", str(tmp_path / "nowhere"))
-    result = rnfmac("brew", "relay")
+    result = macsetup("brew", "relay")
     assert result.code == 1
     assert "not compatible with the Homebrew relay" in result.flat
 
 
-def test_a_prefix_inside_another_repo_is_refused(prefix, runner, rnfmac, monkeypatch):
+def test_a_prefix_inside_another_repo_is_refused(prefix, runner, macsetup, monkeypatch):
     nested = prefix / "Library"
     monkeypatch.setenv("RNFMAC_TEST_HOMEBREW_PREFIX", str(nested))
-    result = rnfmac("brew", "relay", "--reset")
+    result = macsetup("brew", "relay", "--reset")
     assert result.code == 1
     assert "is not the root of its git repository" in result.flat
 
 
-def test_reset_restores_managed_files_and_removes_the_strategy(prefix, runner, rnfmac):
+def test_reset_restores_managed_files_and_removes_the_strategy(
+    prefix, runner, macsetup
+):
     (prefix / MANAGED[0]).write_text("edited\n")
     (prefix / STRATEGY).write_text("strategy\n")
-    result = rnfmac("brew", "relay", "--reset")
+    result = macsetup("brew", "relay", "--reset")
     assert result.code == 0
     assert_clean_base(prefix)
     assert "homebrew remote_relay removed" in result.flat
 
 
-def test_conflicts_reset_to_the_clean_base(prefix, runner, rnfmac):
-    result = rnfmac("brew", "relay")
+def test_conflicts_reset_to_the_clean_base(prefix, runner, macsetup):
+    result = macsetup("brew", "relay")
     assert result.code == 1
     assert "reset Homebrew back to its clean base" in result.flat
     assert_clean_base(prefix)
 
 
-def test_already_applied_is_a_no_op(prefix, runner, rnfmac):
+def test_already_applied_is_a_no_op(prefix, runner, macsetup):
     git(prefix, "commit", "-q", "--allow-empty", "-m", SUBJECT)
-    result = rnfmac("brew", "relay")
+    result = macsetup("brew", "relay")
     assert result.code == 0
     assert "already applied" in result.flat
     assert git(prefix, "log", "-1", "--pretty=%s").strip() == SUBJECT
 
 
-def test_force_reapplies_even_when_applied(prefix, runner, rnfmac):
+def test_force_reapplies_even_when_applied(prefix, runner, macsetup):
     git(prefix, "commit", "-q", "--allow-empty", "-m", SUBJECT)
-    result = rnfmac("brew", "relay", "--force")
+    result = macsetup("brew", "relay", "--force")
     assert ("brew", "update") in runner.calls
     assert result.code == 1
     assert "reset Homebrew back to its clean base" in result.flat
 
 
-def test_regen_then_apply_round_trips(prefix, runner, tmp_path, rnfmac):
+def test_regen_then_apply_round_trips(prefix, runner, tmp_path, macsetup):
     payload = tmp_path / "payload"
     shutil.copytree(PACKAGED, payload)
     for managed in MANAGED:

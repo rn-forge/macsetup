@@ -109,7 +109,7 @@ def use_runner(monkeypatch: pytest.MonkeyPatch) -> Callable[[FakeRunner], FakeRu
 
 
 @pytest.fixture
-def rnfmac(capfd: pytest.CaptureFixture[str]) -> Callable[..., Invocation]:
+def macsetup(capfd: pytest.CaptureFixture[str]) -> Callable[..., Invocation]:
     """Run the real command line and return its exit code and output."""
 
     def invoke(*args: str) -> Invocation:

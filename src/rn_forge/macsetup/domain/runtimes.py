@@ -1,4 +1,4 @@
-"""Pure logic for `rnfmac system sync`: merging version lists and resolving Temurin builds."""
+"""Pure logic for `macsetup system sync`: merging version lists and resolving Temurin builds."""
 
 from __future__ import annotations
 

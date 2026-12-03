@@ -1,4 +1,4 @@
-"""`rnfmac system doctor`: presence-only toolchain and runtime-layout checks."""
+"""`macsetup system doctor`: presence-only toolchain and runtime-layout checks."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ TOOLCHAIN = "toolchain"
 RUNTIME = "runtime"
 OMZ_PLUGINS = ("zsh-completions", "zsh-autosuggestions", "zsh-syntax-highlighting")
 RELAY_SUBJECT = "rn-forge: apply Homebrew remote relay"
-_INIT = "run 'rnfmac system init'"
-_PROFILE_SYNC = "run 'rnfmac profile sync'"
+_INIT = "run 'macsetup system init'"
+_PROFILE_SYNC = "run 'macsetup profile sync'"
 
 
 def _live_link(path: Path) -> bool:
@@ -97,25 +97,25 @@ def _check_layout(report: Report, layout: Layout) -> None:
             "current-symlink",
             f"macsetup 'current' symlink missing or broken — {_PROFILE_SYNC}",
         )
-    if _live_link(layout.rnf_home / "bin" / "rnfmac"):
-        report.add(Status.OK, RUNTIME, "bin-symlink", "bin/rnfmac linked")
+    if _live_link(layout.rnf_home / "bin" / "macsetup"):
+        report.add(Status.OK, RUNTIME, "bin-symlink", "bin/macsetup linked")
     else:
         report.add(
             Status.ERROR,
             RUNTIME,
             "bin-symlink",
-            f"bin/rnfmac missing or broken — {_PROFILE_SYNC}",
+            f"bin/macsetup missing or broken — {_PROFILE_SYNC}",
         )
-    if _live_link(layout.rnf_home / "completions" / "_rnfmac"):
+    if _live_link(layout.rnf_home / "completions" / "_macsetup"):
         report.add(
-            Status.OK, RUNTIME, "completions-symlink", "completions/_rnfmac linked"
+            Status.OK, RUNTIME, "completions-symlink", "completions/_macsetup linked"
         )
     else:
         report.add(
             Status.DRIFT,
             RUNTIME,
             "completions-symlink",
-            f"completions/_rnfmac missing or broken — {_PROFILE_SYNC}",
+            f"completions/_macsetup missing or broken — {_PROFILE_SYNC}",
         )
 
 
@@ -136,7 +136,7 @@ def _check_relay(report: Report, runner: Runner) -> None:
             Status.OK,
             RUNTIME,
             "relay",
-            "Homebrew is patched with the remote relay (rnfmac brew relay --reset to undo)",
+            "Homebrew is patched with the remote relay (macsetup brew relay --reset to undo)",
         )
     else:
         report.add(

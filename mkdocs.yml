@@ -92,6 +92,9 @@ nav:
           - E2 — shkit on every host:
               - specs/epics/E2-shkit/index.md
               - F2.1 — Install and check shkit as a system component: specs/epics/E2-shkit/F2.1-install-shkit.md
+          - E3 — The command is macsetup:
+              - specs/epics/E3-command-rename/index.md
+              - F3.1 — Rename the command to macsetup: specs/epics/E3-command-rename/F3.1-rename-command.md
       - 'Plan: adopting agentkit practices in macsetup': specs/agentkit-alignment.md
       - 'Plan: macsetup becomes a kiln `python-tool`': specs/python-tool-port.md
       - Ideas:

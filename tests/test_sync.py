@@ -22,10 +22,10 @@ def seed_versions(sandbox) -> None:
     (shared / "java-versions").write_text("21.0.5-tem\n")
 
 
-def test_runs_every_step_in_order(sandbox, use_runner, rnfmac, applied_environment):
+def test_runs_every_step_in_order(sandbox, use_runner, macsetup, applied_environment):
     seed_versions(sandbox)
     runner = use_runner(scripted())
-    result = rnfmac("sync")
+    result = macsetup("sync")
     assert result.code == 0
     calls = runner.calls
     fetch = next(i for i, c in enumerate(calls) if c[0] == "git" and "fetch" in c)
@@ -42,11 +42,11 @@ def test_runs_every_step_in_order(sandbox, use_runner, rnfmac, applied_environme
 
 
 def test_profiles_only_skips_brew_and_system_sync(
-    sandbox, use_runner, rnfmac, applied_environment, monkeypatch
+    sandbox, use_runner, macsetup, applied_environment, monkeypatch
 ):
     monkeypatch.setenv("RNFMAC_SYNC_PROFILES_ONLY", "1")
     runner = use_runner(scripted())
-    result = rnfmac("sync")
+    result = macsetup("sync")
     assert result.code == 0
     assert "loading macsetup profile" in result.flat
     assert "skipping brew and system sync" in result.flat
@@ -54,12 +54,12 @@ def test_profiles_only_skips_brew_and_system_sync(
 
 
 def test_an_absent_checkout_is_cloned_but_not_applied(
-    sandbox, use_runner, rnfmac, applied_environment, monkeypatch
+    sandbox, use_runner, macsetup, applied_environment, monkeypatch
 ):
     shutil.rmtree(sandbox.config)
     monkeypatch.setenv("RNFMAC_CONFIG_REPO_URL", str(sandbox.origin))
     runner = use_runner(scripted())
-    result = rnfmac("sync")
+    result = macsetup("sync")
     assert result.code == 0
     assert "configuration checkout created but not applied" in result.flat
     assert (sandbox.config / ".git").exists()
@@ -68,24 +68,24 @@ def test_an_absent_checkout_is_cloned_but_not_applied(
 
 
 def test_keeps_uncommitted_config_changes(
-    sandbox, use_runner, rnfmac, applied_environment
+    sandbox, use_runner, macsetup, applied_environment
 ):
     seed_versions(sandbox)
     brewfile = sandbox.config / "hosts" / "testhost" / "Brewfile"
     with brewfile.open("a") as handle:
         handle.write("# local update\n")
     use_runner(scripted())
-    result = rnfmac("sync")
+    result = macsetup("sync")
     assert result.code == 0
     assert "macsetup config is current" in result.flat
     assert "# local update" in brewfile.read_text()
 
 
 def test_a_failing_profile_source_stops_the_sync(
-    sandbox, use_runner, rnfmac, applied_environment
+    sandbox, use_runner, macsetup, applied_environment
 ):
     runner = use_runner(scripted(Result(1, "", "boom")))
-    result = rnfmac("sync")
+    result = macsetup("sync")
     assert result.code == 1
     assert "boom" in result.flat
     assert not any(c[0] == "brew" for c in runner.calls)

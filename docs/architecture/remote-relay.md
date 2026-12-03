@@ -16,7 +16,7 @@ artifact back, and removes the temporary file.
 
 ## Applying the relay
 
-`rnfmac brew relay` applies the payload from
+`macsetup brew relay` applies the payload from
 `src/rn_forge/macsetup/assets/homebrew/` to the Apple Silicon Homebrew
 installation at `/opt/homebrew`:
 
@@ -32,17 +32,17 @@ silently preserving patches against the wrong Homebrew source.
 
 Valid patch files need real context from the current Homebrew worktree, which
 this repository does not vendor. To change the integration, reset the relay,
-edit the clean Homebrew worktree, and run `rnfmac brew relay --regen`. Do not
+edit the clean Homebrew worktree, and run `macsetup brew relay --regen`. Do not
 hand-edit diff hunks.
 
 ```sh
-rnfmac brew relay          # apply the current patches
-rnfmac brew relay --force  # update a clean base, then reapply unconditionally
-rnfmac brew relay --reset  # restore a clean upstream Homebrew worktree
-rnfmac brew relay --regen  # regenerate patches from uncommitted Homebrew edits
+macsetup brew relay          # apply the current patches
+macsetup brew relay --force  # update a clean base, then reapply unconditionally
+macsetup brew relay --reset  # restore a clean upstream Homebrew worktree
+macsetup brew relay --regen  # regenerate patches from uncommitted Homebrew edits
 ```
 
-A Homebrew upgrade can overwrite the staged files. Re-run `rnfmac brew relay`
+A Homebrew upgrade can overwrite the staged files. Re-run `macsetup brew relay`
 afterward.
 
 ## Configuration

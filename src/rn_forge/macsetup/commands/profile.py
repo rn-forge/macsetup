@@ -1,4 +1,4 @@
-"""The `profile` group: `rnfmac profile check` and `rnfmac profile sync`."""
+"""The `profile` group: `macsetup profile check` and `macsetup profile sync`."""
 
 from __future__ import annotations
 

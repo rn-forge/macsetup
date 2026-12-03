@@ -18,10 +18,10 @@ def sweep(sandbox, use_runner, **brew):
 
 
 def test_renders_one_combined_report_and_exits_2_when_any_group_has_drift(
-    sandbox, use_runner, rnfmac
+    sandbox, use_runner, macsetup
 ):
     sweep(sandbox, use_runner)
-    result = rnfmac("doctor")
+    result = macsetup("doctor")
     assert result.code == 2
     assert "nvm not found" in result.flat
     assert result.out.count(" ok, ") == 1
@@ -29,9 +29,9 @@ def test_renders_one_combined_report_and_exits_2_when_any_group_has_drift(
         assert result.out.splitlines().count(heading) == 1
 
 
-def test_json_emits_only_aggregated_records(sandbox, use_runner, rnfmac):
+def test_json_emits_only_aggregated_records(sandbox, use_runner, macsetup):
     sweep(sandbox, use_runner)
-    result = rnfmac("doctor", "--json")
+    result = macsetup("doctor", "--json")
     assert result.code == 2
     payload = json.loads(result.out)
     assert {f["details"]["group"] for f in payload["findings"]} == {
@@ -43,29 +43,29 @@ def test_json_emits_only_aggregated_records(sandbox, use_runner, rnfmac):
     assert "[info]" not in result.out
 
 
-def test_help_describes_the_command(rnfmac):
-    result = rnfmac("doctor", "--help")
+def test_help_describes_the_command(macsetup):
+    result = macsetup("doctor", "--help")
     assert result.code == 0
     assert "doctor" in result.out
     assert "--all" in result.out
     assert "--json" in result.out
 
 
-def test_brew_detail_is_not_shown_in_the_combined_report(sandbox, use_runner, rnfmac):
+def test_brew_detail_is_not_shown_in_the_combined_report(sandbox, use_runner, macsetup):
     # the shell ran brew diff in raw mode, which hid brew's stdout but let its stderr through
     sweep(sandbox, use_runner, missing=True)
-    result = rnfmac("doctor")
+    result = macsetup("doctor")
     assert "missing package from Brewfile" not in result.out
     assert "packages from the Brewfile are missing" in result.flat
 
 
-def test_a_broken_layout_makes_the_sweep_exit_1(sandbox, use_runner, rnfmac):
+def test_a_broken_layout_makes_the_sweep_exit_1(sandbox, use_runner, macsetup):
     use_runner(
         FakeRunner(
             tools=("brew",),
             scripts={**brew_script(), ("hostname",): Result(0, "Testhost.local\n")},
         )
     )
-    result = rnfmac("doctor")
+    result = macsetup("doctor")
     assert result.code == 1
     assert "no rendered profile at" in result.flat

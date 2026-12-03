@@ -30,33 +30,33 @@ def dump_script(target_text: str = 'brew "git"\nbrew "shellcheck"\nbrew "libdep"
     }
 
 
-def test_help_prints_usage_and_exits_0(rnfmac):
-    result = rnfmac("brew", "diff", "--help")
+def test_help_prints_usage_and_exits_0(macsetup):
+    result = macsetup("brew", "diff", "--help")
     assert result.code == 0
     assert "brew diff" in result.out
     assert "--write" in result.out
 
 
-def test_an_unrecognized_flag_is_a_usage_error(rnfmac):
+def test_an_unrecognized_flag_is_a_usage_error(macsetup):
     # the shell exited 1 with its own usage line; the CLI framework reports usage errors as 2
-    result = rnfmac("brew", "diff", "--bogus")
+    result = macsetup("brew", "diff", "--bogus")
     assert result.code == 2
     assert "No such option: --bogus" in result.err
 
 
-def test_write_fails_when_the_checkout_is_missing(sandbox, use_runner, rnfmac):
+def test_write_fails_when_the_checkout_is_missing(sandbox, use_runner, macsetup):
     use_runner(FakeRunner(tools=("brew",), scripts=dump_script()))
     shutil.rmtree(sandbox.config)
-    result = rnfmac("brew", "diff", "--write")
+    result = macsetup("brew", "diff", "--write")
     assert result.code == 1
     assert "macsetup config checkout is missing" in result.flat
 
 
 def test_write_updates_the_host_brewfile_and_drops_dependency_formulae(
-    sandbox, use_runner, rnfmac
+    sandbox, use_runner, macsetup
 ):
     use_runner(FakeRunner(tools=("brew",), scripts=dump_script()))
-    result = rnfmac("brew", "diff", "--write")
+    result = macsetup("brew", "diff", "--write")
     assert result.code == 0
     assert "Brewfile updated" in result.flat
     brewfile = (sandbox.config / "hosts" / "testhost" / "Brewfile").read_text()
@@ -65,59 +65,61 @@ def test_write_updates_the_host_brewfile_and_drops_dependency_formulae(
     assert "libdep" not in brewfile
 
 
-def test_write_fails_when_brew_dump_fails(sandbox, use_runner, rnfmac):
+def test_write_fails_when_brew_dump_fails(sandbox, use_runner, macsetup):
     use_runner(
         FakeRunner(
             tools=("brew",), scripts={("brew", "bundle", "dump"): Result(1, "", "boom")}
         )
     )
-    result = rnfmac("brew", "diff", "--write")
+    result = macsetup("brew", "diff", "--write")
     assert result.code == 1
     assert "brew bundle dump failed: boom" in result.flat
 
 
-def test_write_fails_when_brew_list_fails(sandbox, use_runner, rnfmac):
+def test_write_fails_when_brew_list_fails(sandbox, use_runner, macsetup):
     scripts = {
         **dump_script(),
         ("brew", "list", "--formula", "--installed-on-request"): Result(1, "", "nope"),
     }
     use_runner(FakeRunner(tools=("brew",), scripts=scripts))
-    result = rnfmac("brew", "diff", "--write")
+    result = macsetup("brew", "diff", "--write")
     assert result.code == 1
     assert "brew list failed: nope" in result.flat
 
 
-def test_hides_a_healthy_result_by_default(sandbox, use_runner, rnfmac):
+def test_hides_a_healthy_result_by_default(sandbox, use_runner, macsetup):
     use_runner(FakeRunner(tools=("brew",), scripts=brew_script()))
-    result = rnfmac("brew", "diff")
+    result = macsetup("brew", "diff")
     assert result.code == 0
     assert "no drift" not in result.out
     assert "1 ok, 0 warning, 0 drift, 0 error" in result.out
 
 
-def test_all_includes_the_healthy_result(sandbox, use_runner, rnfmac):
+def test_all_includes_the_healthy_result(sandbox, use_runner, macsetup):
     use_runner(FakeRunner(tools=("brew",), scripts=brew_script()))
-    result = rnfmac("brew", "diff", "--all")
+    result = macsetup("brew", "diff", "--all")
     assert result.code == 0
     assert "no drift — installed packages match the Brewfile" in result.out
 
 
-def test_exits_2_and_preserves_brew_detail_in_human_output(sandbox, use_runner, rnfmac):
+def test_exits_2_and_preserves_brew_detail_in_human_output(
+    sandbox, use_runner, macsetup
+):
     use_runner(FakeRunner(tools=("brew",), scripts=brew_script(missing=True)))
-    result = rnfmac("brew", "diff")
+    result = macsetup("brew", "diff")
     assert result.code == 2
     assert "missing package from Brewfile" in result.out
     assert "0 ok, 0 warning, 1 drift, 0 error" in result.out
 
 
-def test_json_suppresses_brew_output(sandbox, use_runner, rnfmac):
+def test_json_suppresses_brew_output(sandbox, use_runner, macsetup):
     use_runner(
         FakeRunner(
             tools=("brew",),
             scripts=brew_script(missing=True, extras='brew "unlisted"\n'),
         )
     )
-    result = rnfmac("brew", "diff", "--json")
+    result = macsetup("brew", "diff", "--json")
     assert result.code == 2
     payload = json.loads(result.out)
     codes = {f["code"] for f in payload["findings"]}
@@ -128,19 +130,19 @@ def test_json_suppresses_brew_output(sandbox, use_runner, rnfmac):
     assert extra["message"] == 'installed but not in Brewfile:\nbrew "unlisted"'
 
 
-def test_extras_stop_at_the_brew_cleanup_preview(sandbox, use_runner, rnfmac):
+def test_extras_stop_at_the_brew_cleanup_preview(sandbox, use_runner, macsetup):
     extras = 'brew "unlisted"\nWould `brew cleanup`:\nold-version\n'
     use_runner(FakeRunner(tools=("brew",), scripts=brew_script(extras=extras)))
-    result = rnfmac("brew", "diff", "--json")
+    result = macsetup("brew", "diff", "--json")
     assert result.code == 2
     message = json.loads(result.out)["findings"][0]["message"]
     assert "unlisted" in message
     assert "old-version" not in message
 
 
-def test_a_missing_brew_is_drift(sandbox, rnfmac):
+def test_a_missing_brew_is_drift(sandbox, macsetup):
     # the default runner cannot start brew: check fails, cleanup lists nothing
-    result = rnfmac("brew", "diff")
+    result = macsetup("brew", "diff")
     assert result.code == 2
     assert "packages from the Brewfile are missing" in result.flat
 

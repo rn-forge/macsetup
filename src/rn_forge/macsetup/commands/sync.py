@@ -1,4 +1,4 @@
-"""The top-level `rnfmac sync`: config, profile, then brew and system."""
+"""The top-level `macsetup sync`: config, profile, then brew and system."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def sync() -> None:
     config.pull()
     if not existed:
         console.info(
-            "configuration checkout created but not applied — run 'rnfmac sync' to apply it"
+            "configuration checkout created but not applied — run 'macsetup sync' to apply it"
         )
         return
     profile.sync()

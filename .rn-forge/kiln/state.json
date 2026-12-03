@@ -370,7 +370,7 @@
     },
     "src/rn_forge/macsetup/cli.toml": {
       "begin_marker": null,
-      "content_hash": "7543b1fc5ea29b0377a51b2dec7a92dc950b2a4a21db52543f58417184d01a95",
+      "content_hash": "0db86e4e17135c3b10daea5814c75ac5cae6ac0471597fffbf5843ce287b8a06",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -434,7 +434,7 @@
     }
   },
   "metadata": {
-    "config_hash": "6d220a80217226d86f25e05f71c2b426eda7f814aaab709c7eaf1616a5aa9a2c",
+    "config_hash": "43401abe542e8b79582dbe45b1e51bf0b015afe71a804b6b9c31dc159201c7ed",
     "config_provenance": {
       "archetype.python-tool.module": {
         "layer": "flags",
@@ -512,7 +512,7 @@
       },
       "cli.name": {
         "layer": "repo",
-        "value": "rnfmac"
+        "value": "macsetup"
       },
       "docs.external_url": {
         "layer": "defaults",

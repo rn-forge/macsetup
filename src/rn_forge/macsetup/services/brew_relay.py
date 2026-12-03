@@ -1,4 +1,4 @@
-"""`rnfmac brew relay`: apply, remove or regenerate the Homebrew Remote Relay patches.
+"""`macsetup brew relay`: apply, remove or regenerate the Homebrew Remote Relay patches.
 
 Every apply resets the Homebrew repo to its clean base and re-applies the
 packaged patches fresh; nothing is cherry-picked from a stored commit.
@@ -115,7 +115,7 @@ def apply_relay(prefix: Path, strategy: Path, patches: Path, runner: Runner) -> 
         _reset_to_clean_base(prefix, runner)
         raise AppException(
             "reset Homebrew back to its clean base; regenerate patches with "
-            "'rnfmac brew relay --regen'"
+            "'macsetup brew relay --regen'"
         )
     _checked(runner, _git(prefix, "add", *MANAGED_FILES, STRATEGY))
     _checked(
@@ -199,7 +199,7 @@ def regen_patches(
     if _is_relay_head(prefix, runner):
         raise AppException(
             "{} HEAD is the relay commit — regen must run against a clean-base "
-            "worktree with your hand edits uncommitted. Run 'rnfmac brew relay "
+            "worktree with your hand edits uncommitted. Run 'macsetup brew relay "
             "--reset', hand-edit, then --regen.",
             prefix,
         )

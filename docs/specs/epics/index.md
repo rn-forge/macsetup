@@ -16,5 +16,6 @@ Jump to:
 | -- | -- | -- | -- |
 | [E1 — Port rnfmac to a kiln python-tool](E1-python-tool-port/index.md) | Closed | 5 Closed | release-1 |
 | [E2 — shkit on every host](E2-shkit/index.md) | Closed | 1 Closed | release-2 |
+| [E3 — The command is macsetup](E3-command-rename/index.md) | Active | 1 Active | release-3 |
 
 <!-- END derived epics -->

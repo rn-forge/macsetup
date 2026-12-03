@@ -1,4 +1,4 @@
-"""`rnfmac system init`: install shkit, oh-my-zsh and its plugins, nvm and SDKMAN."""
+"""`macsetup system init`: install shkit, oh-my-zsh and its plugins, nvm and SDKMAN."""
 
 from __future__ import annotations
 
@@ -98,7 +98,7 @@ def _ohmyzsh(
         if runner.stream(["git", "clone", url, str(target)]) != 0:
             raise AppException("cloning {} failed", name)
     console.success("oh-my-zsh setup complete ...")
-    console.info("run 'rnfmac profile sync' to setup zsh environment")
+    console.info("run 'macsetup profile sync' to setup zsh environment")
 
 
 def _nvm(layout: Layout, bash: str, runner: Runner, force: bool) -> None:

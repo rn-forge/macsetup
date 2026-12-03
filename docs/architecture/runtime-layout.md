@@ -13,9 +13,9 @@ installations and a stable `current` symlink:
 ~/.rn-forge/
 ├── env.sh
 ├── bin/
-│   └── rnfmac
+│   └── macsetup
 ├── completions/
-│   └── _rnfmac
+│   └── _macsetup
 └── macsetup/
     ├── current -> versions/X.Y.Z
     ├── versions/
@@ -27,8 +27,8 @@ installations and a stable `current` symlink:
 
 Installing, upgrading, or rolling back changes which version `current` points
 to. The links under `bin/` and `completions/` continue to resolve through it.
-`rnfmac self cleanup` removes every installed macsetup version except the target
-of `current`.
+`macsetup self cleanup` removes every installed macsetup version except the
+target of `current`.
 
 The persistent `config/` checkout and rendered `profile.zsh` are deliberately
 outside every version directory. Changing the installed release therefore never
@@ -40,9 +40,15 @@ overwrites machine configuration.
 ## Installation and upgrade
 
 `bootstrap.sh` is sourceable and is fetched from the default branch. It installs
-Homebrew and uv when missing, then runs `rnfmac self install`, from the latest
+Homebrew and uv when missing, then runs `macsetup self install`, from the latest
 GitHub release or from a local archive supplied with `--archive` and
-`--version`. `rnfmac self upgrade` uses the same release layout.
+`--version`. `macsetup self upgrade` uses the same release layout.
 
-An upgrade never applies configuration. Run `rnfmac sync` separately after
+Through 3.1.0 the command was `rnfmac`. An install that replaces such a version
+removes the `bin/rnfmac` and `completions/_rnfmac` links when they still point
+through `macsetup/current`, and leaves anything else at those paths alone. A
+3.1.0 `rnfmac self upgrade` cannot install a later version, since it asks the
+new package for an `rnfmac` script; the bootstrap line does the move instead.
+
+An upgrade never applies configuration. Run `macsetup sync` separately after
 reviewing it. A local archive can intentionally move to an older build.

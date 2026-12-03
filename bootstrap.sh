@@ -1,8 +1,8 @@
 #!/bin/zsh
 # shellcheck shell=bash
 #
-# Take a fresh Mac from nothing to an installed Python rnfmac: Homebrew, then
-# uv, then `rnfmac self install`. Source it, do not execute it:
+# Take a fresh Mac from nothing to an installed Python macsetup: Homebrew, then
+# uv, then `macsetup self install`. Source it, do not execute it:
 #
 #   . bootstrap.sh [--force] [--archive <file> --version <version>]
 #
@@ -12,31 +12,31 @@
 # under zsh.
 export RNF_HOME="${RNF_HOME:-${HOME}/.rn-forge}"
 
-rnfmac_bootstrap() {
+macsetup_bootstrap() {
   local force=0 archive="" version="" prefix brew_bin
   while [ $# -gt 0 ]; do
     case "$1" in
       --force) force=1 ;;
       --archive)
-        [ $# -ge 2 ] || { _rnfmac_bootstrap_usage; return 1; }
+        [ $# -ge 2 ] || { _macsetup_bootstrap_usage; return 1; }
         archive="$2"
         shift
         ;;
       --version)
-        [ $# -ge 2 ] || { _rnfmac_bootstrap_usage; return 1; }
+        [ $# -ge 2 ] || { _macsetup_bootstrap_usage; return 1; }
         version="$2"
         shift
         ;;
-      *) _rnfmac_bootstrap_usage; return 1 ;;
+      *) _macsetup_bootstrap_usage; return 1 ;;
     esac
     shift
   done
   if [ -n "$archive" ] && [ -z "$version" ]; then
-    _rnfmac_bootstrap_usage
+    _macsetup_bootstrap_usage
     return 1
   fi
   if [ -z "$archive" ] && [ -n "$version" ]; then
-    _rnfmac_bootstrap_usage
+    _macsetup_bootstrap_usage
     return 1
   fi
   if [ -n "$archive" ] && [ ! -f "$archive" ]; then
@@ -67,9 +67,9 @@ rnfmac_bootstrap() {
   fi
 
   if [ -n "$archive" ]; then
-    uvx --from "$archive" rnfmac self install --archive "$archive" --version "$version"
+    uvx --from "$archive" macsetup self install --archive "$archive" --version "$version"
   else
-    uvx --from git+https://github.com/rn-forge/macsetup rnfmac self install
+    uvx --from git+https://github.com/rn-forge/macsetup macsetup self install
   fi
   # shellcheck disable=SC2181
   if [ $? -ne 0 ]; then
@@ -79,20 +79,20 @@ rnfmac_bootstrap() {
 
   export PATH="${RNF_HOME}/bin:${PATH}"
   printf 'bootstrap: next steps:\n' >&2
-  printf 'bootstrap:   rnfmac system init\n' >&2
-  printf 'bootstrap:   rnfmac sync\n' >&2
+  printf 'bootstrap:   macsetup system init\n' >&2
+  printf 'bootstrap:   macsetup sync\n' >&2
 }
 
-_rnfmac_bootstrap_usage() {
+_macsetup_bootstrap_usage() {
   printf 'bootstrap: usage: . bootstrap.sh [--force] [--archive <file> --version <version>]\n' >&2
 }
 
-rnfmac_bootstrap "$@"
-__rnfmac_bootstrap_rc=$?
-unset -f rnfmac_bootstrap _rnfmac_bootstrap_usage
-if [ "$__rnfmac_bootstrap_rc" -eq 0 ]; then
-  unset __rnfmac_bootstrap_rc
+macsetup_bootstrap "$@"
+__macsetup_bootstrap_rc=$?
+unset -f macsetup_bootstrap _macsetup_bootstrap_usage
+if [ "$__macsetup_bootstrap_rc" -eq 0 ]; then
+  unset __macsetup_bootstrap_rc
 else
-  unset __rnfmac_bootstrap_rc
+  unset __macsetup_bootstrap_rc
   false
 fi

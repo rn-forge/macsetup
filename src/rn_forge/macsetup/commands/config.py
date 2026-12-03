@@ -1,4 +1,4 @@
-"""The `config` group: `rnfmac config status|pull|push|reset`."""
+"""The `config` group: `macsetup config status|pull|push|reset`."""
 
 from __future__ import annotations
 

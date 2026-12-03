@@ -86,13 +86,15 @@ class Sandbox:
         """Lay out an installed macsetup: a version, `current` and its links."""
         product = self.rnf_home / "macsetup"
         (product / "v1").mkdir(parents=True, exist_ok=True)
-        (product / "v1" / "rnfmac.sh").write_text("")
+        (product / "v1" / "macsetup.sh").write_text("")
         (product / "current").symlink_to("v1")
         (self.rnf_home / "bin").mkdir(exist_ok=True)
-        (self.rnf_home / "bin" / "rnfmac").symlink_to(product / "current" / "rnfmac.sh")
+        (self.rnf_home / "bin" / "macsetup").symlink_to(
+            product / "current" / "macsetup.sh"
+        )
         (self.rnf_home / "completions").mkdir(exist_ok=True)
-        (self.rnf_home / "completions" / "_rnfmac").symlink_to(
-            product / "current" / "rnfmac.sh"
+        (self.rnf_home / "completions" / "_macsetup").symlink_to(
+            product / "current" / "macsetup.sh"
         )
 
     def install_toolchain(self) -> None:

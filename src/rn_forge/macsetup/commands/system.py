@@ -1,4 +1,4 @@
-"""The `system` group: `rnfmac system doctor`, `sync` and `init`."""
+"""The `system` group: `macsetup system doctor`, `sync` and `init`."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def init(force: bool = False) -> None:
     """
     system_init(wiring.layout(), wiring.environment(), wiring.runner(), force=force)
     console.success("System setup complete !")
-    console.info("behind a corporate network/Zscaler? run 'rnfmac brew relay'")
+    console.info("behind a corporate network/Zscaler? run 'macsetup brew relay'")
 
 
 system_app = CliApp("system", "Machine toolchain and runtime state.")
