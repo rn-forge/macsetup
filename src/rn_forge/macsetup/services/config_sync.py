@@ -28,7 +28,7 @@ _REMOTE = f"origin/{CONFIG_BRANCH}"
 
 def config_repo_url(env: Mapping[str, str]) -> str:
     """The URL the config checkout is cloned from, as `config/lib.sh` derives it."""
-    return env.get("RNFMAC_CONFIG_REPO_URL") or (
+    return env.get("MACSETUP_CONFIG_REPO_URL") or (
         f"https://github.com/{env.get('RNF_GITHUB_ORG') or 'rn-forge'}/macsetup-config.git"
     )
 

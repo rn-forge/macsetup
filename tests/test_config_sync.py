@@ -45,7 +45,7 @@ def test_pull_refuses_a_divergent_checkout(sandbox, macsetup):
 
 def test_pull_clones_an_absent_checkout(sandbox, macsetup, monkeypatch):
     subprocess.run(["rm", "-rf", str(sandbox.config)], check=True)
-    monkeypatch.setenv("RNFMAC_CONFIG_REPO_URL", str(sandbox.origin))
+    monkeypatch.setenv("MACSETUP_CONFIG_REPO_URL", str(sandbox.origin))
     result = macsetup("config", "pull")
     assert result.code == 0
     assert sandbox.git(sandbox.config, "branch", "--show-current").strip() == "main"

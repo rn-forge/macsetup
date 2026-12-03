@@ -6,7 +6,7 @@ from support import FakeRunner
 
 from rn_forge.macsetup.domain.runner import Result
 
-PROFILE = "PATH=/x\0RNFMAC_PROFILE_LOADED=1\0"
+PROFILE = "PATH=/x\0MACSETUP_PROFILE_LOADED=1\0"
 
 
 def scripted(zsh: Result | None = None) -> FakeRunner:
@@ -38,13 +38,13 @@ def test_runs_every_step_in_order(sandbox, use_runner, macsetup, applied_environ
     assert "Profile synced successfully" in result.flat
     assert "System sync complete" in result.flat
     assert "loading macsetup profile" in result.flat
-    assert applied_environment[0]["RNFMAC_PROFILE_LOADED"] == "1"
+    assert applied_environment[0]["MACSETUP_PROFILE_LOADED"] == "1"
 
 
 def test_profiles_only_skips_brew_and_system_sync(
     sandbox, use_runner, macsetup, applied_environment, monkeypatch
 ):
-    monkeypatch.setenv("RNFMAC_SYNC_PROFILES_ONLY", "1")
+    monkeypatch.setenv("MACSETUP_SYNC_PROFILES_ONLY", "1")
     runner = use_runner(scripted())
     result = macsetup("sync")
     assert result.code == 0
@@ -57,7 +57,7 @@ def test_an_absent_checkout_is_cloned_but_not_applied(
     sandbox, use_runner, macsetup, applied_environment, monkeypatch
 ):
     shutil.rmtree(sandbox.config)
-    monkeypatch.setenv("RNFMAC_CONFIG_REPO_URL", str(sandbox.origin))
+    monkeypatch.setenv("MACSETUP_CONFIG_REPO_URL", str(sandbox.origin))
     runner = use_runner(scripted())
     result = macsetup("sync")
     assert result.code == 0

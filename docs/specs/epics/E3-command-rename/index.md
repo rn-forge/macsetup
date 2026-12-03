@@ -9,7 +9,7 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F3.1 — Rename the command to macsetup](F3.1-rename-command.md) | Active | release-3 | 1 New · 1 Closed |
+| [F3.1 — Rename the command to macsetup](F3.1-rename-command.md) | Active | release-3 | 1 New · 2 Closed |
 
 <!-- END derived features -->
 

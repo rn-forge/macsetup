@@ -31,10 +31,10 @@ def isolated_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("RNF_HOME", str(home / ".rn-forge"))
     for name in (
         "ZSH_CUSTOM",
-        "RNFMAC_CONFIG_REPO_URL",
+        "MACSETUP_CONFIG_REPO_URL",
         "RNF_GITHUB_ORG",
-        "RNFMAC_TEST_HOMEBREW_PREFIX",
-        "RNFMAC_SYNC_PROFILES_ONLY",
+        "MACSETUP_TEST_HOMEBREW_PREFIX",
+        "MACSETUP_SYNC_PROFILES_ONLY",
     ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
@@ -70,7 +70,7 @@ def sandbox(tmp_path: Path) -> Sandbox:
     (seed / "shared").mkdir(parents=True)
     (seed / "hosts" / "testhost").mkdir(parents=True)
     (seed / "shared" / "profile.zsh").write_text(
-        'export RNFMAC_PROFILE_LOADED=1\necho "loading macsetup profile"\n'
+        'export MACSETUP_PROFILE_LOADED=1\necho "loading macsetup profile"\n'
     )
     (seed / "shared" / "aliases.zsh").write_text("alias rnf-test-alias='true'\n")
     (seed / "hosts" / "testhost" / "profile.zsh").write_text(
