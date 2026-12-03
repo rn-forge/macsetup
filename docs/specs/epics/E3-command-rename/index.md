@@ -2,14 +2,15 @@
 
 |  |  |
 | -- | -- |
-| **State** | Active |
+| **State** | Closed |
 | **Start Date** | 2026-12-03 |
+| **Closed Date** | 2026-12-03 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F3.1 — Rename the command to macsetup](F3.1-rename-command.md) | Active | release-3 | 1 New · 2 Closed |
+| [F3.1 — Rename the command to macsetup](F3.1-rename-command.md) | Closed | release-3 | 3 Closed |
 
 <!-- END derived features -->
 
