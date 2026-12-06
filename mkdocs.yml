@@ -95,6 +95,15 @@ nav:
           - E3 — The command is macsetup:
               - specs/epics/E3-command-rename/index.md
               - F3.1 — Rename the command to macsetup: specs/epics/E3-command-rename/F3.1-rename-command.md
+          - E4 — Host configuration in TOML:
+              - specs/epics/E4-host-toml/index.md
+              - F4.1 — Config model: specs/epics/E4-host-toml/F4.1-config-model.md
+              - F4.2 — Runtimes from TOML with host opt-in: specs/epics/E4-host-toml/F4.2-runtimes.md
+              - F4.3 — Profile from TOML: specs/epics/E4-host-toml/F4.3-profile.md
+              - F4.4 — Brew packages from TOML: specs/epics/E4-host-toml/F4.4-brew.md
+              - F4.5 — Migration and cutover: specs/epics/E4-host-toml/F4.5-migration-cutover.md
+              - F4.6 — Align with pykit: specs/epics/E4-host-toml/F4.6-align-pykit.md
+              - E4 — Design: specs/epics/E4-host-toml/design.md
       - 'Plan: adopting agentkit practices in macsetup': specs/agentkit-alignment.md
       - 'Plan: macsetup becomes a kiln `python-tool`': specs/python-tool-port.md
       - Ideas:
