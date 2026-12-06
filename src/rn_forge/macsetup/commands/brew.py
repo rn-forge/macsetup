@@ -2,20 +2,29 @@
 
 from __future__ import annotations
 
+import difflib
 from contextlib import ExitStack
 from importlib.resources import as_file
 from pathlib import Path
 
 from rich.markup import escape
 from rn_forge.cli import CliApp, ExitCode
+from rn_forge.commons.exceptions import AppException
 from rn_forge.commons.runtime.console import OutputMode, console
 
 from rn_forge.macsetup import assets
 from rn_forge.macsetup.commands import output, wiring
 from rn_forge.macsetup.commands.output import JsonOption
-from rn_forge.macsetup.domain.runner import Result
+from rn_forge.macsetup.domain.host_config import HostConfigError
+from rn_forge.macsetup.domain.layout import Layout
+from rn_forge.macsetup.domain.report import Status
+from rn_forge.macsetup.domain.runner import Result, Runner
 from rn_forge.macsetup.services import brew_relay
-from rn_forge.macsetup.services.brew_diff import brew_diff, write_brewfile
+from rn_forge.macsetup.services.brew_diff import (
+    brew_diff,
+    plan_host_brew,
+    write_host_brew,
+)
 from rn_forge.macsetup.services.brew_sync import brew_sync
 
 __all__ = ["brew_app", "diff", "relay", "sync"]
@@ -34,23 +43,52 @@ def show_all(result: Result) -> None:
     show_stderr(result)
 
 
+def show_proposed_edit(layout: Layout, host: str, run: Runner) -> None:
+    """Show the `--write` edit as a diff; a failure to plan it is a warning."""
+    try:
+        edit = plan_host_brew(layout, host, run)
+    except (AppException, HostConfigError) as error:
+        console.warning("{}", escape(error.message))
+        return
+    label = str(edit.path)
+    text = "".join(
+        difflib.unified_diff(
+            edit.before.splitlines(keepends=True),
+            edit.after.splitlines(keepends=True),
+            fromfile=label,
+            tofile=label,
+        )
+    )
+    if text:
+        console.diff(text, title="proposed change — run 'macsetup brew diff --write'")
+
+
 def diff(all: bool = False, write: bool = False, json: JsonOption = False) -> None:
     """Report drift between installed Homebrew packages and the Brewfile generated from config.
 
-    `--write` instead rewrites the host Brewfile in the config checkout from the
-    installed packages. Exit 0 when there is no drift, 2 on drift, 1 on error.
+    `--write` instead updates the `[brew]` lists of the host's `macsetup.toml` in
+    the config checkout from the installed packages; without it, drift also shows
+    that edit as a diff. Exit 0 when there is no drift, 2 on drift, 1 on error.
     """
     output.use_json(json)
     run = wiring.runner()
     layout = wiring.layout()
     host = wiring.host(run)
     if write:
-        target = write_brewfile(layout, host, run)
-        console.success("Brewfile updated at {}", escape(str(target)))
+        edit = plan_host_brew(layout, host, run)
+        if edit.before == edit.after:
+            console.info(
+                "{} already matches the installed packages", escape(str(edit.path))
+            )
+        else:
+            write_host_brew(edit)
+            console.success("updated {}", escape(str(edit.path)))
         return
     human = console.mode is not OutputMode.JSON
     report = brew_diff(layout, host, run, show_output=show_all if human else None)
     output.render(report, show_ok=all)
+    if human and report.count(Status.DRIFT):
+        show_proposed_edit(layout, host, run)
     output.finish(report)
 
 

@@ -2,35 +2,38 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import tempfile
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, cast
 
 from rn_forge.commons.exceptions import AppException
+from rn_forge.commons.fs.documents import ConfigFormat, DocumentUtils
+from rn_forge.commons.fs.paths import PathUtils
 
-from rn_forge.macsetup.domain.brewfile import dedupe_brewfile, render_brewfile
+from rn_forge.macsetup.domain.brewfile import (
+    host_lists,
+    installed_packages,
+    render_brewfile,
+)
 from rn_forge.macsetup.domain.host_config import HostConfigError
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Report, Status
 from rn_forge.macsetup.domain.runner import Result, Runner
-from rn_forge.macsetup.services.host_config import load_host_config
+from rn_forge.macsetup.services.host_config import host_config_paths, load_host_config
 
-__all__ = ["brew_diff", "brewfile_path", "generate_brewfile", "write_brewfile"]
+__all__ = [
+    "BrewEdit",
+    "brew_diff",
+    "generate_brewfile",
+    "plan_host_brew",
+    "write_host_brew",
+]
 
 PACKAGES = "packages"
+_KEYS = ("taps", "formulae", "casks")
 _CLEANUP_TAIL = "Would `brew cleanup`:"
-
-
-def brewfile_path(layout: Layout, host: str) -> Path:
-    """The host's Brewfile in the config checkout.
-
-    Raises:
-        AppException: The host name would place the Brewfile outside `hosts/`.
-    """
-    hosts = (layout.config_home / "hosts").resolve()
-    path = (hosts / host / "Brewfile").resolve()
-    if not path.is_relative_to(hosts) or path.parent == hosts:
-        raise AppException("invalid host name {!r}", host)
-    return path
 
 
 def generate_brewfile(layout: Layout, host: str) -> Path:
@@ -113,41 +116,114 @@ def brew_diff(
     return report
 
 
-def write_brewfile(layout: Layout, host: str, runner: Runner) -> Path:
-    """Dump the installed packages into the host's Brewfile in the config checkout.
+@dataclass(frozen=True)
+class BrewEdit:
+    """A planned change to the host's `macsetup.toml`: its path and its text before and after."""
 
-    Dependency-only formulae are dropped, keeping those installed on request.
+    path: Path
+    before: str
+    after: str
+
+
+def _host_path(layout: Layout, host: str) -> Path:
+    hosts = (layout.config_home / "hosts").resolve()
+    path = (hosts / host / "macsetup.toml").resolve()
+    if not path.is_relative_to(hosts) or path.parent == hosts:
+        raise AppException("invalid host name {!r}", host)
+    return path
+
+
+def _lists(table: Any) -> dict[str, list[str]]:
+    """The `taps`, `formulae` and `casks` lists of a `[brew]` table, as plain lists."""
+    if not isinstance(table, Mapping):
+        return {}
+    brew = cast("Mapping[str, Any]", table)
+    return {
+        key: [str(name) for name in brew[key]]
+        for key in _KEYS
+        if isinstance(brew.get(key), list)
+    }
+
+
+def _edit_document(doc: Any, wanted: Mapping[str, list[str]]) -> None:
+    """Change the `[brew]` lists of a round-trip *doc* in place to *wanted*."""
+    for key in _KEYS:
+        names = wanted[key]
+        table = doc.get("brew")
+        array = table.get(key) if table is not None else None
+        if array is None:
+            if not names:
+                continue
+            if table is None:
+                doc["brew"] = {}
+                table = doc["brew"]
+            table[key] = []
+            array = table[key]
+        for index in range(len(array) - 1, -1, -1):
+            if array[index] not in names:
+                del array[index]
+        present = set(array)
+        array.extend(name for name in names if name not in present)
+
+
+def plan_host_brew(layout: Layout, host: str, runner: Runner) -> BrewEdit:
+    """Plan the edit of the host's `macsetup.toml` `[brew]` lists to match the installed packages.
+
+    Comments and key order on kept entries survive. Entries in the shared
+    `macsetup.toml` are never copied into the host, and `brew.exclude` is left
+    alone. Nothing is written.
 
     Raises:
-        AppException: The checkout is missing, or a `brew` command failed.
+        AppException: The checkout is missing, the host name is invalid, or a
+            `brew` command failed.
+        HostConfigError: A `macsetup.toml` is invalid.
     """
     config = layout.config_home
     if not runner.run(
         ["git", "-C", str(config), "rev-parse", "--is-inside-work-tree"]
     ).ok:
         raise AppException("macsetup config checkout is missing at {}", config)
-    target = brewfile_path(layout, host)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    dump = runner.run(
-        [
-            "brew",
-            "bundle",
-            "dump",
-            f"--file={target}",
-            "--force",
-            "--no-vscode",
-            "--no-uv",
-            "--no-npm",
-        ]
+    path = _host_path(layout, host)
+    load_host_config(layout, host)
+    with tempfile.TemporaryDirectory() as scratch:
+        target = Path(scratch) / "Brewfile"
+        dump = runner.run(
+            [
+                "brew",
+                "bundle",
+                "dump",
+                f"--file={target}",
+                "--force",
+                "--no-vscode",
+                "--no-uv",
+                "--no-npm",
+            ]
+        )
+        if not dump.ok:
+            raise AppException("brew bundle dump failed: {}", dump.stderr.strip())
+        listed = runner.run(["brew", "list", "--formula", "--installed-on-request"])
+        if not listed.ok:
+            raise AppException("brew list failed: {}", listed.stderr.strip())
+        text = target.read_text(encoding="utf-8") if target.is_file() else ""
+    installed = installed_packages(text, set(listed.stdout.splitlines()))
+    shared_path, _ = host_config_paths(layout, host)
+    shared = _lists(DocumentUtils.read(shared_path, missing_ok=True).get("brew"))
+    if path.is_file():
+        before = path.read_text(encoding="utf-8")
+        doc: Any = DocumentUtils.read_document(path)
+        wanted = host_lists(installed, shared, _lists(doc.get("brew")))
+        _edit_document(doc, wanted)
+        DocumentUtils.multiline_arrays(doc, "brew.taps", "brew.formulae", "brew.casks")
+        return BrewEdit(path, before, DocumentUtils.serialize_document(path, doc))
+    wanted = host_lists(installed, shared, {})
+    lists = {key: names for key, names in wanted.items() if names}
+    after = DocumentUtils.dumps(
+        {"brew": lists}, ConfigFormat.TOML, multiline_arrays=True
     )
-    if not dump.ok:
-        raise AppException("brew bundle dump failed: {}", dump.stderr.strip())
-    listed = runner.run(["brew", "list", "--formula", "--installed-on-request"])
-    if not listed.ok:
-        raise AppException("brew list failed: {}", listed.stderr.strip())
-    requested = set(listed.stdout.splitlines())
-    target.write_text(
-        dedupe_brewfile(target.read_text(encoding="utf-8"), requested),
-        encoding="utf-8",
-    )
-    return target
+    return BrewEdit(path, "", after)
+
+
+def write_host_brew(edit: BrewEdit) -> None:
+    """Write the planned *edit*; nothing is written when it changes nothing."""
+    if edit.before != edit.after:
+        PathUtils.atomic_write(edit.after, edit.path)
