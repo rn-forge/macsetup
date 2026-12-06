@@ -115,6 +115,11 @@ class Sandbox:
         (self.home / ".sdkman" / "bin" / "sdkman-init.sh").write_text("")
 
 
+def write_host_config(sandbox: Sandbox, text: str) -> None:
+    """Write the testhost `macsetup.toml` in the sandbox's config checkout."""
+    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(text)
+
+
 @dataclass
 class Invocation:
     code: int

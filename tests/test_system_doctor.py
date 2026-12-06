@@ -3,12 +3,15 @@
 import json
 import shutil
 
-from support import FakeRunner, brew_script
+from support import FakeRunner, brew_script, write_host_config
 
 from rn_forge.macsetup.domain.runner import Result
 
+BOTH = '[runtimes]\nenabled = ["node", "java"]\n'
 
-def healthy(sandbox, use_runner) -> FakeRunner:
+
+def healthy(sandbox, use_runner, config: str = BOTH) -> FakeRunner:
+    write_host_config(sandbox, config)
     sandbox.install_layout()
     sandbox.install_toolchain()
     prefix = sandbox.root / "homebrew-test"
@@ -29,7 +32,7 @@ def test_hides_healthy_records_by_default(sandbox, use_runner, macsetup):
     assert "Homebrew 4.1.0" not in result.out
     assert "nvm present" not in result.out
     assert "macsetup current ->" not in result.out
-    assert "13 ok, 0 warning, 0 drift, 0 error" in result.out
+    assert "14 ok, 0 warning, 0 drift, 0 error" in result.out
 
 
 def test_reports_shkit_present_with_all(sandbox, use_runner, macsetup):
@@ -73,7 +76,7 @@ def test_exits_2_when_configured_state_has_drifted(sandbox, use_runner, macsetup
     result = macsetup("system", "doctor")
     assert result.code == 2
     assert "nvm not found" in result.err
-    assert "12 ok, 0 warning, 1 drift, 0 error" in result.out
+    assert "13 ok, 0 warning, 1 drift, 0 error" in result.out
 
 
 def test_exits_1_when_the_runtime_layout_is_broken(sandbox, use_runner, macsetup):
@@ -84,7 +87,7 @@ def test_exits_1_when_the_runtime_layout_is_broken(sandbox, use_runner, macsetup
     (sandbox.rnf_home / "completions" / "_macsetup").unlink()
     result = macsetup("system", "doctor")
     assert result.code == 1
-    assert "10 ok, 0 warning, 1 drift, 2 error" in result.out
+    assert "11 ok, 0 warning, 1 drift, 2 error" in result.out
 
 
 def test_reports_a_relay_patched_homebrew_with_all(sandbox, use_runner, macsetup):
@@ -162,7 +165,7 @@ def test_relay_state_is_skipped_when_the_prefix_is_not_a_git_repo(
     result = macsetup("system", "doctor", "--all")
     assert result.code == 0
     assert "relay" not in result.out
-    assert "12 ok" in result.out
+    assert "11 ok" in result.out
 
 
 def test_json_reports_findings_with_their_macsetup_status(
@@ -179,4 +182,40 @@ def test_json_reports_findings_with_their_macsetup_status(
         "group": "system",
         "category": "toolchain",
     }
-    assert payload["summary"] == {"error": 0, "drift": 1, "warning": 0, "ok": 12}
+    assert payload["summary"] == {"error": 0, "drift": 1, "warning": 0, "ok": 13}
+
+
+def test_nothing_enabled_checks_only_uv(sandbox, use_runner, macsetup):
+    healthy(sandbox, use_runner, config="")
+    result = macsetup("system", "doctor", "--all")
+    assert result.code == 0
+    assert "uv 0.4.0" in result.out
+    assert "nvm" not in result.out
+    assert "sdkman" not in result.out
+
+
+def test_only_node_enabled_checks_nvm_and_not_sdkman(sandbox, use_runner, macsetup):
+    healthy(sandbox, use_runner, config='[runtimes]\nenabled = ["node"]\n')
+    shutil.rmtree(sandbox.home / ".sdkman")
+    result = macsetup("system", "doctor", "--all")
+    assert result.code == 0
+    assert "nvm present" in result.out
+    assert "sdkman" not in result.out
+
+
+def test_an_invalid_config_is_an_error_naming_the_file_and_key(
+    sandbox, use_runner, macsetup
+):
+    healthy(sandbox, use_runner, config="bogus = 1\n")
+    result = macsetup("system", "doctor")
+    assert result.code == 1
+    assert "macsetup.toml" in result.flat
+    assert "bogus" in result.flat
+
+
+def test_an_invalid_config_is_a_json_finding(sandbox, use_runner, macsetup):
+    healthy(sandbox, use_runner, config="bogus = 1\n")
+    result = macsetup("system", "doctor", "--json")
+    assert result.code == 1
+    payload = json.loads(result.out)
+    assert any(f["code"] == "config.host-config" for f in payload["findings"])

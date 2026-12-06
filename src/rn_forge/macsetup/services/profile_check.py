@@ -6,7 +6,7 @@ from pathlib import Path
 
 from rn_forge.commons.exceptions import AppException
 
-from rn_forge.macsetup.domain.host_config import HostConfig
+from rn_forge.macsetup.domain.host_config import HostConfig, HostConfigError
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Report, Status
 from rn_forge.macsetup.services.host_config import load_host_config
@@ -90,17 +90,26 @@ def profile_check(layout: Layout, host: str) -> Report:
             "rendered-profile",
             f"no rendered profile at {rendered} — {_SYNC}",
         )
-    elif rendered.read_bytes() != render_profile(layout, host):
-        report.add(
-            Status.DRIFT,
-            PROFILE,
-            "rendered-profile",
-            f"rendered profile.zsh is stale — {_SYNC}",
-        )
     else:
-        report.add(
-            Status.OK, PROFILE, "rendered-profile", "rendered profile.zsh is up to date"
-        )
+        try:
+            fresh = rendered.read_bytes() == render_profile(layout, host)
+        except HostConfigError as error:
+            report.add(Status.ERROR, PROFILE, "host-config", error.message)
+        else:
+            if fresh:
+                report.add(
+                    Status.OK,
+                    PROFILE,
+                    "rendered-profile",
+                    "rendered profile.zsh is up to date",
+                )
+            else:
+                report.add(
+                    Status.DRIFT,
+                    PROFILE,
+                    "rendered-profile",
+                    f"rendered profile.zsh is stale — {_SYNC}",
+                )
 
     for name, check in ((".zprofile", "zprofile"), (".zshrc", "zshrc")):
         if _patched(layout, layout.user_home / name):

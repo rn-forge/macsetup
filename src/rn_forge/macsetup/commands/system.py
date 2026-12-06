@@ -22,7 +22,8 @@ def doctor(all: bool = False, json: JsonOption = False) -> None:
     layout is broken.
     """
     output.use_json(json)
-    report = system_doctor(wiring.layout(), wiring.environment(), wiring.runner())
+    run = wiring.runner()
+    report = system_doctor(wiring.layout(), wiring.environment(), run, wiring.host(run))
     output.render(report, show_ok=all)
     output.finish(report)
 

@@ -3,6 +3,8 @@
 import json
 import shutil
 
+from support import write_host_config
+
 from rn_forge.macsetup.domain.layout import Layout
 
 
@@ -126,3 +128,11 @@ def test_a_source_line_alone_does_not_count_as_patched(sandbox, macsetup):
     result = macsetup("profile", "check")
     assert result.code == 2
     assert ".zshrc is missing" in result.flat
+
+
+def test_an_invalid_config_is_an_error_naming_the_file(sandbox, macsetup):
+    synced(sandbox)
+    write_host_config(sandbox, "bogus = 1\n")
+    result = macsetup("profile", "check")
+    assert result.code == 1
+    assert "macsetup.toml" in result.flat

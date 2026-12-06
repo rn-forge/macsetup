@@ -19,7 +19,7 @@ def collect() -> Report:
     layout = wiring.layout()
     host = wiring.host(run)
     report = Report("doctor")
-    report.extend(system_doctor(layout, wiring.environment(), run))
+    report.extend(system_doctor(layout, wiring.environment(), run, host))
     report.extend(profile_check(layout, host))
     report.extend(brew_diff(layout, host, run, show_output=show_stderr))
     return report
