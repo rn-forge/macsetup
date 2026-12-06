@@ -9,7 +9,7 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F4.1 — Config model](F4.1-config-model.md) | Active | release-4 | 1 New · 1 Closed |
+| [F4.1 — Config model](F4.1-config-model.md) | Closed | release-4 | 2 Closed |
 | [F4.2 — Runtimes from TOML with host opt-in](F4.2-runtimes.md) | New | release-4 | 2 New |
 | [F4.3 — Profile from TOML](F4.3-profile.md) | New | release-4 | 1 New |
 | [F4.4 — Brew packages from TOML](F4.4-brew.md) | New | release-4 | 2 New |
