@@ -6,6 +6,8 @@ import shutil
 import pytest
 
 from rn_forge.macsetup import assets
+from rn_forge.macsetup.domain.brewfile import render_brewfile
+from rn_forge.macsetup.domain.host_config import Brew
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.services import profile_sync
 from rn_forge.macsetup.services.profile_check import render_profile
@@ -39,15 +41,13 @@ def backups(sandbox, name: str) -> list:
     return sorted(folder.glob(f"{name}_*")) if folder.is_dir() else []
 
 
-def test_renders_shared_and_host_profile_and_copies_the_brewfile(sandbox, macsetup):
+def test_renders_shared_and_host_profile_and_generates_the_brewfile(sandbox, macsetup):
     result = macsetup("profile", "sync")
     assert result.code == 0
     assert "Profile synced successfully !" in result.flat
     layout = layout_of(sandbox)
     assert layout.rendered_profile.read_bytes() == render_profile(layout, "testhost")
-    assert (layout.product_home / "Brewfile").read_bytes() == (
-        sandbox.config / "hosts" / "testhost" / "Brewfile"
-    ).read_bytes()
+    assert (layout.product_home / "Brewfile").read_text() == render_brewfile(Brew())
 
 
 def test_patches_zprofile_and_zshrc(sandbox, macsetup):
@@ -154,14 +154,26 @@ def test_toml_part_sits_between_header_and_shared_profile(sandbox, macsetup):
     assert text[header_end:].startswith(expected_mid + shared)
 
 
-def test_a_missing_brewfile_is_an_error_after_rendering(sandbox, macsetup):
+def test_the_brewfile_is_generated_from_the_merged_brew_tables(sandbox, macsetup):
     (sandbox.config / "hosts" / "testhost" / "Brewfile").unlink()
-    result = macsetup("profile", "sync")
-    assert result.code == 1
-    assert "no Brewfile for host 'testhost'" in result.flat
-    layout = layout_of(sandbox)
-    assert layout.rendered_profile.is_file()
-    assert not (layout.product_home / "Brewfile").exists()
+    write_toml(
+        sandbox,
+        '[brew]\nformulae = ["git", "wget"]\n',
+        '[brew]\ntaps = ["a/b"]\nformulae = ["jq"]\ncasks = ["iterm2"]\n'
+        'exclude = ["wget"]\n',
+    )
+    assert macsetup("profile", "sync").code == 0
+    expected = render_brewfile(
+        Brew(taps=["a/b"], formulae=["git", "jq"], casks=["iterm2"])
+    )
+    assert (layout_of(sandbox).product_home / "Brewfile").read_text() == expected
+
+
+def test_a_host_without_a_brew_table_gets_the_header_line_alone(sandbox, macsetup):
+    assert macsetup("profile", "sync").code == 0
+    text = (layout_of(sandbox).product_home / "Brewfile").read_text()
+    assert text == render_brewfile(Brew())
+    assert text.count("\n") == 1
 
 
 def test_sets_zsh_theme_from_the_rendered_profile(sandbox, macsetup):

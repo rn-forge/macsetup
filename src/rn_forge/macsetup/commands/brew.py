@@ -35,7 +35,7 @@ def show_all(result: Result) -> None:
 
 
 def diff(all: bool = False, write: bool = False, json: JsonOption = False) -> None:
-    """Report drift between installed Homebrew packages and the host Brewfile.
+    """Report drift between installed Homebrew packages and the Brewfile generated from config.
 
     `--write` instead rewrites the host Brewfile in the config checkout from the
     installed packages. Exit 0 when there is no drift, 2 on drift, 1 on error.
@@ -60,7 +60,7 @@ brew_app.command(name="diff")(diff)
 
 
 def sync() -> None:
-    """Install, then clean up, Homebrew packages against the host Brewfile."""
+    """Install, then clean up, Homebrew packages against the Brewfile generated from config."""
     run = wiring.runner()
     layout = wiring.layout()
     host = wiring.host(run)

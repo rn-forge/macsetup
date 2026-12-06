@@ -14,6 +14,7 @@ def test_rnf_home_defaults_to_dot_rn_forge_under_home():
     assert layout.rnf_home == Path("/h/.rn-forge")
     assert layout.config_home == Path("/h/.rn-forge/macsetup/config")
     assert layout.rendered_profile == Path("/h/.rn-forge/macsetup/profile.zsh")
+    assert layout.brewfile == Path("/h/.rn-forge/macsetup/Brewfile")
 
 
 def test_an_empty_rnf_home_falls_back_to_the_default():

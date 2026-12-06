@@ -2,17 +2,20 @@
 
 from support import FakeRunner
 
+from rn_forge.macsetup.domain.brewfile import render_brewfile
+from rn_forge.macsetup.domain.host_config import Brew
 from rn_forge.macsetup.domain.runner import Result
 
 
-def test_installs_cleans_up_and_lists_against_the_host_brewfile(
+def test_installs_cleans_up_and_lists_against_the_generated_brewfile(
     sandbox, use_runner, macsetup
 ):
     runner = FakeRunner(scripts={("brew",): Result(0)})
     use_runner(runner)
     result = macsetup("brew", "sync")
     assert result.code == 0
-    file = f"--file={sandbox.config}/hosts/testhost/Brewfile"
+    brewfile = sandbox.rnf_home / "macsetup" / "Brewfile"
+    file = f"--file={brewfile}"
     brew = [c for c in runner.calls if c[0] == "brew"]
     assert brew == [
         ("brew", "bundle", "install", file, "--verbose", "--force"),
@@ -20,6 +23,16 @@ def test_installs_cleans_up_and_lists_against_the_host_brewfile(
         ("brew", "list"),
     ]
     assert "Brew sync complete !" in result.flat
+    assert brewfile.read_text() == render_brewfile(Brew())
+
+
+def test_an_invalid_host_config_stops_the_sync(sandbox, use_runner, macsetup):
+    runner = FakeRunner(scripts={("brew",): Result(0)})
+    use_runner(runner)
+    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text("[brew\n")
+    result = macsetup("brew", "sync")
+    assert result.code == 1
+    assert not any(c[0] == "brew" for c in runner.calls)
 
 
 def test_a_failing_install_stops_with_its_exit_code(sandbox, use_runner, macsetup):

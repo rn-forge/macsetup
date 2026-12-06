@@ -52,6 +52,11 @@ class Layout:
         return self.product_home / "profile.zsh"
 
     @property
+    def brewfile(self) -> Path:
+        """The Brewfile generated from `macsetup.toml`."""
+        return self.product_home / "Brewfile"
+
+    @property
     def backup_home(self) -> Path:
         """Where `profile sync` backs up the files it changes."""
         return self.rnf_home / "backup" / "macsetup"
