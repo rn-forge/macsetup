@@ -20,7 +20,7 @@ because the config format changes incompatibly.
 | -- | -- | -- |
 | [F4.1 — Config model](../../specs/epics/E4-host-toml/F4.1-config-model.md) | E4 | Closed |
 | [F4.2 — Runtimes from TOML with host opt-in](../../specs/epics/E4-host-toml/F4.2-runtimes.md) | E4 | New |
-| [F4.3 — Profile from TOML](../../specs/epics/E4-host-toml/F4.3-profile.md) | E4 | New |
+| [F4.3 — Profile from TOML](../../specs/epics/E4-host-toml/F4.3-profile.md) | E4 | Closed |
 | [F4.4 — Brew packages from TOML](../../specs/epics/E4-host-toml/F4.4-brew.md) | E4 | New |
 | [F4.5 — Migration and cutover](../../specs/epics/E4-host-toml/F4.5-migration-cutover.md) | E4 | New |
 | [F4.6 — Align with pykit](../../specs/epics/E4-host-toml/F4.6-align-pykit.md) | E4 | New |

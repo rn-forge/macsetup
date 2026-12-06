@@ -53,13 +53,14 @@ def render_host_profile(layout: Layout, host: str) -> None:
     """Write the rendered `profile.zsh` and copy the host's Brewfile into the product home.
 
     Raises:
-        AppException: The host has no profile or no Brewfile. The profile is
+        AppException: The host has no directory or no Brewfile. The profile is
             already written when the Brewfile is the one missing.
+        HostConfigError: A `macsetup.toml` is invalid.
     """
     host_dir = layout.config_home / "hosts" / host
-    if not (host_dir / "profile.zsh").is_file():
+    if not host_dir.is_dir():
         raise AppException(
-            "no profile for host '{}' — create hosts/{}/ in macsetup-config", host, host
+            "no config for host '{}' — create hosts/{}/ in macsetup-config", host, host
         )
     layout.product_home.mkdir(parents=True, exist_ok=True)
     layout.rendered_profile.write_bytes(render_profile(layout, host))

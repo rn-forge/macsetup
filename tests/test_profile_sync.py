@@ -1,6 +1,7 @@
 """Ports of tests/commands/profile/sync_spec.sh."""
 
 import itertools
+import shutil
 
 import pytest
 
@@ -93,15 +94,64 @@ def test_completes_an_old_zprofile_block_missing_the_source_line(sandbox, macset
     assert text.endswith(f"{layout.source_line}\n")
 
 
-def test_a_missing_host_profile_is_an_error(sandbox, macsetup):
-    (sandbox.config / "hosts" / "testhost" / "profile.zsh").unlink()
+def test_a_missing_host_directory_is_an_error(sandbox, macsetup):
+    shutil.rmtree(sandbox.config / "hosts" / "testhost")
     result = macsetup("profile", "sync")
     assert result.code == 1
-    assert "no profile for host 'testhost'" in result.flat
+    assert "no config for host 'testhost'" in result.flat
     layout = layout_of(sandbox)
     assert not layout.rendered_profile.exists()
     assert not (layout.product_home / "Brewfile").exists()
     assert not (sandbox.home / ".zprofile").exists()
+
+
+def test_a_host_without_a_profile_renders_no_host_section(sandbox, macsetup):
+    (sandbox.config / "hosts" / "testhost" / "profile.zsh").unlink()
+    result = macsetup("profile", "sync")
+    assert result.code == 0
+    text = layout_of(sandbox).rendered_profile.read_text()
+    assert "host overrides" not in text
+
+
+def write_toml(sandbox, shared: str, host: str) -> None:
+    (sandbox.config / "shared" / "macsetup.toml").write_text(shared)
+    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(host)
+
+
+def test_env_renders_shared_then_host_with_host_winning(sandbox, macsetup):
+    write_toml(
+        sandbox,
+        '[env]\nA = "1"\nB = "shared"\n',
+        '[env]\nB = "host"\nHOME_DIR = "$HOME/x"\n',
+    )
+    assert macsetup("profile", "sync").code == 0
+    text = layout_of(sandbox).rendered_profile.read_text()
+    assert 'export A="1"\n' in text
+    assert 'export B="host"\n' in text
+    assert 'export B="shared"' not in text
+    assert 'export HOME_DIR="$HOME/x"\n' in text
+
+
+def test_omz_plugins_render_one_line_shared_first(sandbox, macsetup):
+    write_toml(
+        sandbox,
+        '[profile]\nomz_plugins = ["git", "z"]\n',
+        '[profile]\nomz_plugins = ["docker"]\n',
+    )
+    assert macsetup("profile", "sync").code == 0
+    text = layout_of(sandbox).rendered_profile.read_text()
+    assert text.count("plugins=(") == 1
+    assert "plugins=(git z docker)\n" in text
+
+
+def test_toml_part_sits_between_header_and_shared_profile(sandbox, macsetup):
+    write_toml(sandbox, '[env]\nA = "1"\n[profile]\nomz_plugins = ["git"]\n', "")
+    assert macsetup("profile", "sync").code == 0
+    text = layout_of(sandbox).rendered_profile.read_bytes()
+    shared = (sandbox.config / "shared" / "profile.zsh").read_bytes()
+    expected_mid = b'#################### macsetup.toml\nexport A="1"\nplugins=(git)\n'
+    header_end = text.index(b"\n") + 1
+    assert text[header_end:].startswith(expected_mid + shared)
 
 
 def test_a_missing_brewfile_is_an_error_after_rendering(sandbox, macsetup):

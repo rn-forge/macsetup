@@ -1,6 +1,7 @@
 """Ports of tests/commands/profile/check_spec.sh."""
 
 import json
+import shutil
 
 from rn_forge.macsetup.domain.layout import Layout
 
@@ -53,12 +54,19 @@ def test_all_includes_healthy_records(sandbox, macsetup):
         assert text in result.out
 
 
-def test_warns_but_succeeds_without_a_profile_for_the_host(sandbox, macsetup):
-    (sandbox.config / "hosts" / "testhost" / "profile.zsh").unlink()
+def test_warns_but_succeeds_without_a_directory_for_the_host(sandbox, macsetup):
+    shutil.rmtree(sandbox.config / "hosts" / "testhost")
     result = macsetup("profile", "check")
     assert result.code == 0
-    assert "no profile for host 'testhost'" in result.flat
+    assert "no config for host 'testhost'" in result.flat
     assert "0 ok, 1 warning, 0 drift, 0 error" in result.out
+
+
+def test_a_host_without_a_profile_is_checked_normally(sandbox, macsetup):
+    (sandbox.config / "hosts" / "testhost" / "profile.zsh").unlink()
+    result = macsetup("profile", "check")
+    assert result.code == 2
+    assert "no rendered profile at" in result.flat
 
 
 def test_flags_a_stale_rendered_profile(sandbox, macsetup):
