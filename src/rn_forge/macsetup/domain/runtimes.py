@@ -1,32 +1,29 @@
-"""Pure logic for `macsetup system sync`: merging version lists and resolving Temurin builds."""
+"""Pure logic for `macsetup system sync`: enabled runtime versions and Temurin builds."""
 
 from __future__ import annotations
 
 import re
 
-__all__ = ["merge_versions", "resolve_temurin"]
+from rn_forge.macsetup.domain.host_config import RUNTIMES, HostConfig
+
+__all__ = ["enabled_versions", "resolve_temurin"]
 
 
-def merge_versions(shared: str | None, host: str | None) -> list[str]:
-    """Merge a runtime's shared and host version files into one ordered list.
-
-    `#` comments, surrounding blanks and empty lines are dropped; duplicates are
-    removed, keeping the first occurrence, so shared entries come first.
+def enabled_versions(config: HostConfig) -> dict[str, list[str]]:
+    """Map each runtime the host enables to its versions.
 
     Args:
-        shared: Contents of `shared/<runtime>-versions`, or None when absent.
-        host: Contents of `hosts/<host>/<runtime>-versions`, or None when absent.
+        config: The merged host configuration.
 
     Returns:
-        One version spec per entry; empty when neither file lists any.
+        Enabled runtimes in `RUNTIMES` order, whatever the order of `enabled`;
+        a runtime that is not enabled is absent, one without versions maps to [].
     """
-    merged: list[str] = []
-    for text in (shared, host):
-        for line in (text or "").splitlines():
-            spec = line.split("#", 1)[0].strip()
-            if spec and spec not in merged:
-                merged.append(spec)
-    return merged
+    return {
+        name: list(getattr(config.runtimes, name).versions)
+        for name in RUNTIMES
+        if name in config.runtimes.enabled
+    }
 
 
 def resolve_temurin(spec: str, listing: str) -> str | None:

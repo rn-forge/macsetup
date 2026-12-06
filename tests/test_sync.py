@@ -15,11 +15,13 @@ def scripted(zsh: Result | None = None) -> FakeRunner:
 
 
 def seed_versions(sandbox) -> None:
-    """Write the runtime pins into the checkout directly (they stay local changes)."""
-    shared = sandbox.config / "shared"
-    (shared / "python-versions").write_text("3.13\n")
-    (shared / "node-versions").write_text("22\n")
-    (shared / "java-versions").write_text("21.0.5-tem\n")
+    """Write the host's macsetup.toml into the checkout directly (a local change)."""
+    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(
+        '[runtimes]\nenabled = ["python", "node", "java"]\n'
+        '[runtimes.python]\nversions = ["3.13"]\n'
+        '[runtimes.node]\nversions = ["22"]\n'
+        '[runtimes.java]\nversions = ["21.0.5-tem"]\n'
+    )
 
 
 def test_runs_every_step_in_order(sandbox, use_runner, macsetup, applied_environment):

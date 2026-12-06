@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path
 
 from rn_forge.commons.exceptions import AppException
@@ -144,7 +144,12 @@ def _sdkman(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
 
 
 def system_init(
-    layout: Layout, env: Mapping[str, str], runner: Runner, *, force: bool
+    layout: Layout,
+    env: Mapping[str, str],
+    runner: Runner,
+    *,
+    force: bool,
+    enabled: Collection[str],
 ) -> None:
     """Install shkit, oh-my-zsh (with plugins), nvm and SDKMAN, skipping any already present.
 
@@ -157,6 +162,7 @@ def system_init(
             `RNF_SHKIT_INSTALL_BUNDLE`).
         runner: Runs the installers.
         force: Reinstall components even when present.
+        enabled: The runtimes the host enables; nvm needs `node`, SDKMAN `java`.
 
     Raises:
         AppException: An installer failed, or Homebrew cannot be found.
@@ -166,5 +172,11 @@ def system_init(
     if runner.stream(["brew", "install", "bash"]) != 0:
         raise AppException("brew install bash failed")
     bash = f"{_prefix(env, runner)}/bin/bash"
-    _nvm(layout, bash, runner, force)
-    _sdkman(layout, bash, runner, force)
+    if "node" in enabled:
+        _nvm(layout, bash, runner, force)
+    else:
+        console.info("node not enabled for this host — skipping nvm")
+    if "java" in enabled:
+        _sdkman(layout, bash, runner, force)
+    else:
+        console.info("java not enabled for this host — skipping SDKMAN")

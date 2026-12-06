@@ -7,6 +7,7 @@ from rn_forge.commons.runtime.console import console
 
 from rn_forge.macsetup.commands import output, wiring
 from rn_forge.macsetup.commands.output import JsonOption
+from rn_forge.macsetup.services.host_config import load_host_config
 from rn_forge.macsetup.services.system_doctor import system_doctor
 from rn_forge.macsetup.services.system_init import system_init
 from rn_forge.macsetup.services.system_sync import system_sync
@@ -27,13 +28,16 @@ def doctor(all: bool = False, json: JsonOption = False) -> None:
 
 
 def sync() -> None:
-    """Install the python, node and java versions pinned in macsetup-config.
+    """Install the versions of the runtimes enabled in macsetup.toml.
 
-    A version that cannot be installed is logged and skipped; exit 1 when any
-    was skipped or a runtime has no version list.
+    Versions and enabled runtimes come from the merged macsetup.toml. A version
+    that cannot be installed is logged and skipped; exit 1 when any was skipped
+    or an enabled runtime has no versions.
     """
     run = wiring.runner()
-    if not system_sync(wiring.layout(), wiring.host(run), run):
+    layout = wiring.layout()
+    config = load_host_config(layout, wiring.host(run))
+    if not system_sync(layout, config, run):
         raise SystemExit(1)
     console.success("System sync complete !")
 
@@ -41,10 +45,20 @@ def sync() -> None:
 def init(force: bool = False) -> None:
     """Bootstrap a new macOS system: oh-my-zsh and plugins, nvm and SDKMAN.
 
+    nvm and SDKMAN are installed only when macsetup.toml enables node and java.
     Components already present are skipped; --force removes and reinstalls them.
     Homebrew and uv are left to the bootstrap.
     """
-    system_init(wiring.layout(), wiring.environment(), wiring.runner(), force=force)
+    run = wiring.runner()
+    layout = wiring.layout()
+    config = load_host_config(layout, wiring.host(run))
+    system_init(
+        layout,
+        wiring.environment(),
+        run,
+        force=force,
+        enabled=config.runtimes.enabled,
+    )
     console.success("System setup complete !")
     console.info("behind a corporate network/Zscaler? run 'macsetup brew relay'")
 
