@@ -37,8 +37,9 @@ macsetup system init --force  # reinstall or reconfigure every component
 
 It installs Homebrew, the Homebrew Remote Relay, shkit, oh-my-zsh and plugins,
 uv, nvm, and SDKMAN in that order, skipping components already present unless
-`--force` is set. On a blocked network, set `RNF_SHKIT_INSTALL_BUNDLE` to a
-shkit release tarball.
+`--force` is set. uv is always installed; nvm only when the host enables node
+and SDKMAN only when it enables java. On a blocked network, set
+`RNF_SHKIT_INSTALL_BUNDLE` to a shkit release tarball.
 
 Then synchronize whenever configuration changes:
 
@@ -50,14 +51,16 @@ Sync runs these steps in order:
 
 1. `macsetup config pull` fast-forwards configuration. If it had to clone the
    checkout, sync stops so you can inspect it before applying anything.
-1. `macsetup profile sync` renders shared and host profiles, patches `.zprofile`
-   and `.zshrc`, and installs the bundled theme and keybindings.
-1. `macsetup brew sync` installs and removes packages to match the host
-   Brewfile.
-1. `macsetup system sync` installs configured Python, Node.js, and Java
-   versions. Unresolved or failed versions are skipped while the remaining
-   versions continue; the command exits nonzero after all attempts if any were
-   skipped.
+1. `macsetup profile sync` renders `[env]` exports, the plugin line, and the
+   shared and host profiles, patches `.zprofile` and `.zshrc`, and installs
+   the bundled theme and keybindings.
+1. `macsetup brew sync` installs and removes packages to match the Brewfile
+   generated from the merged `[brew]` tables.
+1. `macsetup system sync` installs the configured Python, Node.js, and Java
+   versions for the runtimes the host enables; a runtime that is not enabled
+   is skipped without failing. Unresolved or failed versions are skipped while
+   the remaining versions continue; the command exits nonzero after all
+   attempts if any were skipped.
 
 See the [configuration model](../architecture/config-model.md) for merge and
 update behavior.
@@ -88,8 +91,10 @@ Doctor-style checks use these exit codes:
 | `2` | Installed state has drifted from configured state. |
 | `1` | macsetup itself is structurally broken. |
 
-`brew diff --write` is a mutation rather than a report: it rewrites the current
-host's Brewfile from installed packages.
+`brew diff --write` is a mutation rather than a report: it edits the current
+host's `[brew]` lists in `macsetup.toml` in place, keeping comments, adding
+installed packages that are missing. It never copies shared entries and never
+edits `exclude`. Without `--write`, drift shows the proposed edit as a diff.
 
 ## Configuration
 
