@@ -5,8 +5,8 @@
 | **Status** | planned |
 
 Host configuration moves to one TOML file per level in `macsetup-config`, with
-runtimes opt-in per host. All six features of E4 ship together as `5.0.0`,
-because the config format changes incompatibly.
+runtimes opt-in per host. The E4 features on this release ship together as
+`5.0.0`, because the config format changes incompatibly.
 
 ## Entry criteria
 
@@ -23,7 +23,7 @@ because the config format changes incompatibly.
 | [F4.3 — Profile from TOML](../../specs/epics/E4-host-toml/F4.3-profile.md) | E4 | Closed |
 | [F4.4 — Brew packages from TOML](../../specs/epics/E4-host-toml/F4.4-brew.md) | E4 | Closed |
 | [F4.5 — Migration and cutover](../../specs/epics/E4-host-toml/F4.5-migration-cutover.md) | E4 | Active |
-| [F4.6 — Align with pykit](../../specs/epics/E4-host-toml/F4.6-align-pykit.md) | E4 | Active |
+| [F4.6 — Align with pykit](../../specs/epics/E4-host-toml/F4.6-align-pykit.md) | E4 | Closed |
 
 <!-- END derived scope -->
 
@@ -43,7 +43,7 @@ because the config format changes incompatibly.
 
 ## Progress
 
-Planned; no feature has started.
+F4.1–F4.4 and F4.6 closed; F4.5 waits on S4.5.3, the cutover.
 
 ## Commits
 
