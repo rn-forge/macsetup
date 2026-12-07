@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from rn_forge.tooling.install.home import ToolHome
+
 from rn_forge.macsetup.domain.runner import Runner
 
 __all__ = ["CONFIG_BRANCH", "Layout", "host_name"]
@@ -39,7 +41,7 @@ class Layout:
     @property
     def product_home(self) -> Path:
         """`<rnf home>/macsetup`."""
-        return self.rnf_home / "macsetup"
+        return ToolHome("macsetup", self.rnf_home).product_dir
 
     @property
     def config_home(self) -> Path:
