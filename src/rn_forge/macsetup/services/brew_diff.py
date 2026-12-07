@@ -47,7 +47,7 @@ def generate_brewfile(layout: Layout, host: str) -> Path:
     """
     config = load_host_config(layout, host)
     layout.product_home.mkdir(parents=True, exist_ok=True)
-    layout.brewfile.write_text(render_brewfile(config.brew), encoding="utf-8")
+    PathUtils.atomic_write(render_brewfile(config.brew), layout.brewfile, mode=0o644)
     return layout.brewfile
 
 

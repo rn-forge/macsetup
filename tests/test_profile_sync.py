@@ -1,6 +1,7 @@
 """Ports of tests/commands/profile/sync_spec.sh."""
 
 import itertools
+import os
 import shutil
 
 import pytest
@@ -152,6 +153,18 @@ def test_toml_part_sits_between_header_and_shared_profile(sandbox, macsetup):
     expected_mid = b'#################### macsetup.toml\nexport A="1"\nplugins=(git)\n'
     header_end = text.index(b"\n") + 1
     assert text[header_end:].startswith(expected_mid + shared)
+
+
+def test_rendered_files_keep_mode_0644_over_a_0600_file(sandbox, macsetup):
+    layout = layout_of(sandbox)
+    layout.product_home.mkdir(parents=True, exist_ok=True)
+    brewfile = layout.product_home / "Brewfile"
+    for path in (layout.rendered_profile, brewfile):
+        path.write_text("old")
+        path.chmod(0o600)
+    assert macsetup("profile", "sync").code == 0
+    for path in (layout.rendered_profile, brewfile):
+        assert os.stat(path).st_mode & 0o777 == 0o644
 
 
 def test_the_brewfile_is_generated_from_the_merged_brew_tables(sandbox, macsetup):

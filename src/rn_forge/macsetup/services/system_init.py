@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import shutil
 import tempfile
 from collections.abc import Collection, Mapping
 from pathlib import Path
 
 from rn_forge.commons.exceptions import AppException
+from rn_forge.commons.fs.paths import PathUtils
 from rn_forge.commons.runtime.console import console
 
 from rn_forge.macsetup.domain.layout import Layout
@@ -80,7 +80,7 @@ def _ohmyzsh(
     else:
         if home.is_dir():
             console.warning("Removing existing oh-my-zsh for reinstallation ...")
-            shutil.rmtree(home)
+            PathUtils.delete(home)
         else:
             console.info("Installing ohmyzsh ...")
         _pipeline(
@@ -111,7 +111,7 @@ def _nvm(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
             console.warning("`nvm {}` available, skipping ...", version.stdout.strip())
             return
         console.warning("Removing existing nvm for reinstallation ...")
-        shutil.rmtree(home)
+        PathUtils.delete(home)
     else:
         console.info("Installing nvm ...")
     _pipeline(runner, f"curl -o- {_NVM_URL} | PROFILE=/dev/null {bash}", "nvm")
@@ -136,7 +136,7 @@ def _sdkman(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
             )
             return
         console.warning("Removing existing SDKMAN installation ...")
-        shutil.rmtree(home)
+        PathUtils.delete(home)
     else:
         console.info("Installing SDKMAN ...")
     _pipeline(runner, f'curl -s "{_SDKMAN_URL}" | {bash}', "SDKMAN")

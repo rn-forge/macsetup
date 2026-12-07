@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from rn_forge.commons.exceptions import AppException
+from rn_forge.commons.fs.paths import PathUtils
 
 from rn_forge.macsetup import assets
 from rn_forge.macsetup.domain.layout import Layout
@@ -63,7 +64,9 @@ def render_host_profile(layout: Layout, host: str) -> None:
             "no config for host '{}' — create hosts/{}/ in macsetup-config", host, host
         )
     layout.product_home.mkdir(parents=True, exist_ok=True)
-    layout.rendered_profile.write_bytes(render_profile(layout, host))
+    PathUtils.atomic_write(
+        render_profile(layout, host), layout.rendered_profile, mode=0o644
+    )
     generate_brewfile(layout, host)
 
 
@@ -120,7 +123,7 @@ def update_zshrc(layout: Layout) -> None:
 def _install_asset(destination: Path, name: str) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.is_symlink():
-        destination.unlink()
+        PathUtils.delete(destination)
     destination.write_bytes(assets.read_asset("profiles", "shared", name))
 
 

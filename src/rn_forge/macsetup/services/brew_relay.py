@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from rn_forge.commons.exceptions import AppException
+from rn_forge.commons.fs.paths import PathUtils
 from rn_forge.commons.runtime.console import console
 
 from rn_forge.macsetup.domain.runner import Runner
@@ -86,7 +87,7 @@ def _reset_to_clean_base(prefix: Path, runner: Runner) -> None:
     """Drop the relay commit if present (else a hard reset) and delete the strategy file."""
     target = "HEAD^" if _is_relay_head(prefix, runner) else "HEAD"
     _checked(runner, _git(prefix, "reset", "--hard", target))
-    (prefix / STRATEGY).unlink(missing_ok=True)
+    PathUtils.delete(prefix / STRATEGY)
 
 
 def apply_relay(prefix: Path, strategy: Path, patches: Path, runner: Runner) -> None:
@@ -104,7 +105,7 @@ def apply_relay(prefix: Path, strategy: Path, patches: Path, runner: Runner) -> 
     _reset_to_clean_base(prefix, runner)
     destination = prefix / STRATEGY
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(strategy.read_bytes())
+    PathUtils.atomic_write(strategy.read_bytes(), destination, mode=0o644)
     failed = False
     for managed in MANAGED_FILES:
         patch = patches / f"{Path(managed).name}.patch"
@@ -216,5 +217,5 @@ def regen_patches(
     for name, text in diffs.items():
         for directory in (patches, mirror):
             if directory is not None:
-                (directory / name).write_text(text)
+                PathUtils.atomic_write(text, directory / name, mode=0o644)
         console.success("regenerated {}", name)
