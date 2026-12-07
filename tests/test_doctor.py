@@ -2,9 +2,8 @@
 
 import json
 
+from rn_forge.commons import CommandResult
 from support import FakeRunner, brew_script, write_host_config
-
-from rn_forge.macsetup.domain.runner import Result
 
 
 def sweep(sandbox, use_runner, **brew):
@@ -65,7 +64,10 @@ def test_a_broken_layout_makes_the_sweep_exit_1(sandbox, use_runner, macsetup):
     use_runner(
         FakeRunner(
             tools=("brew",),
-            scripts={**brew_script(), ("hostname",): Result(0, "Testhost.local\n")},
+            scripts={
+                **brew_script(),
+                ("hostname",): CommandResult(0, "Testhost.local\n"),
+            },
         )
     )
     result = macsetup("doctor")

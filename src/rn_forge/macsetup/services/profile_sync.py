@@ -8,12 +8,12 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
+from rn_forge.commons import CommandRunner
 from rn_forge.commons.exceptions import AppException
 from rn_forge.commons.fs.paths import PathUtils
 
 from rn_forge.macsetup import assets
 from rn_forge.macsetup.domain.layout import Layout
-from rn_forge.macsetup.domain.runner import Runner
 from rn_forge.macsetup.services.brew_diff import generate_brewfile
 from rn_forge.macsetup.services.profile_check import render_profile
 
@@ -158,7 +158,9 @@ def profile_sync(layout: Layout, host: str) -> None:
     install_keybindings(layout)
 
 
-def profile_environment(layout: Layout, runner: Runner) -> tuple[dict[str, str], str]:
+def profile_environment(
+    layout: Layout, runner: CommandRunner
+) -> tuple[dict[str, str], str]:
     """Source the rendered profile in zsh and return the environment it leaves behind.
 
     Returns:

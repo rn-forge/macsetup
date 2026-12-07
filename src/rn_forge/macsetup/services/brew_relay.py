@@ -8,11 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from rn_forge.commons import CommandRunner
 from rn_forge.commons.exceptions import AppException
 from rn_forge.commons.fs.paths import PathUtils
 from rn_forge.commons.runtime.console import console
-
-from rn_forge.macsetup.domain.runner import Runner
 
 __all__ = [
     "MANAGED_FILES",
@@ -42,19 +41,19 @@ def _git(prefix: Path, *args: str) -> list[str]:
     return ["git", "-C", str(prefix), *args]
 
 
-def _checked(runner: Runner, args: list[str]) -> None:
+def _checked(runner: CommandRunner, args: list[str]) -> None:
     """Run *args*; a failure stops the relay, as `set -e` did in the shell version."""
     result = runner.run(args)
     if result.returncode != 0:
         raise AppException("{} failed: {}", " ".join(args), result.stderr.strip())
 
 
-def _is_relay_head(prefix: Path, runner: Runner) -> bool:
+def _is_relay_head(prefix: Path, runner: CommandRunner) -> bool:
     result = runner.run(_git(prefix, "log", "-1", "--pretty=%s"))
     return result.returncode == 0 and result.stdout.strip() == RELAY_SUBJECT
 
 
-def ensure_homebrew_repo(prefix: Path, runner: Runner) -> None:
+def ensure_homebrew_repo(prefix: Path, runner: CommandRunner) -> None:
     """Refuse to go on unless *prefix* exists and is itself the root of a git repo.
 
     Args:
@@ -83,14 +82,16 @@ def ensure_homebrew_repo(prefix: Path, runner: Runner) -> None:
         )
 
 
-def _reset_to_clean_base(prefix: Path, runner: Runner) -> None:
+def _reset_to_clean_base(prefix: Path, runner: CommandRunner) -> None:
     """Drop the relay commit if present (else a hard reset) and delete the strategy file."""
     target = "HEAD^" if _is_relay_head(prefix, runner) else "HEAD"
     _checked(runner, _git(prefix, "reset", "--hard", target))
     PathUtils.delete(prefix / STRATEGY)
 
 
-def apply_relay(prefix: Path, strategy: Path, patches: Path, runner: Runner) -> None:
+def apply_relay(
+    prefix: Path, strategy: Path, patches: Path, runner: CommandRunner
+) -> None:
     """Reset to the clean base, copy in the strategy, apply the patches and commit.
 
     Args:
@@ -137,7 +138,7 @@ def apply_relay(prefix: Path, strategy: Path, patches: Path, runner: Runner) -> 
 
 
 def ensure_relay_applied(
-    prefix: Path, strategy: Path, patches: Path, runner: Runner
+    prefix: Path, strategy: Path, patches: Path, runner: CommandRunner
 ) -> None:
     """Apply the relay unless HEAD already is the relay commit."""
     if _is_relay_head(prefix, runner):
@@ -147,7 +148,9 @@ def ensure_relay_applied(
     apply_relay(prefix, strategy, patches, runner)
 
 
-def force_relay(prefix: Path, strategy: Path, patches: Path, runner: Runner) -> None:
+def force_relay(
+    prefix: Path, strategy: Path, patches: Path, runner: CommandRunner
+) -> None:
     """Reset to the clean base, `brew update`, then apply the relay unconditionally."""
     console.info("Resetting and reapplying Homebrew relay patches ...")
     _reset_to_clean_base(prefix, runner)
@@ -156,7 +159,7 @@ def force_relay(prefix: Path, strategy: Path, patches: Path, runner: Runner) -> 
     apply_relay(prefix, strategy, patches, runner)
 
 
-def reset_relay(prefix: Path, runner: Runner) -> None:
+def reset_relay(prefix: Path, runner: CommandRunner) -> None:
     """Reset Homebrew to its clean upstream base."""
     _reset_to_clean_base(prefix, runner)
     console.success(
@@ -164,7 +167,7 @@ def reset_relay(prefix: Path, runner: Runner) -> None:
     )
 
 
-def checkout_root(patches: Path, runner: Runner) -> Path:
+def checkout_root(patches: Path, runner: CommandRunner) -> Path:
     """Return the git work tree that holds the patch directory.
 
     Args:
@@ -183,7 +186,7 @@ def checkout_root(patches: Path, runner: Runner) -> Path:
 
 
 def regen_patches(
-    prefix: Path, patches: Path, runner: Runner, mirror: Path | None = None
+    prefix: Path, patches: Path, runner: CommandRunner, mirror: Path | None = None
 ) -> None:
     """Rewrite each patch from the hand-edited, clean-base worktree at *prefix*.
 

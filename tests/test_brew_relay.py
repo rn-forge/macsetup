@@ -5,9 +5,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from rn_forge.commons import CommandResult
 from support import FakeRunner
 
-from rn_forge.macsetup.domain.runner import Result
 from rn_forge.macsetup.services import brew_relay
 
 MANAGED = (
@@ -43,7 +43,7 @@ def prefix(tmp_path, monkeypatch) -> Path:
 
 @pytest.fixture
 def runner(use_runner) -> FakeRunner:
-    return use_runner(FakeRunner(scripts={("brew", "update"): Result(0)}))
+    return use_runner(FakeRunner(scripts={("brew", "update"): CommandResult(0)}))
 
 
 def assert_clean_base(repo: Path) -> None:

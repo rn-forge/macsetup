@@ -3,9 +3,8 @@
 import json
 import shutil
 
+from rn_forge.commons import CommandResult
 from support import FakeRunner, brew_script, write_host_config
-
-from rn_forge.macsetup.domain.runner import Result
 
 BOTH = '[runtimes]\nenabled = ["node", "java"]\n'
 
@@ -20,7 +19,7 @@ def healthy(sandbox, use_runner, config: str = BOTH) -> FakeRunner:
     sandbox.git(prefix, "commit", "-q", "--allow-empty", "-m", "initial")
     scripts = {
         **brew_script(prefix=str(prefix)),
-        ("uv", "--version"): Result(0, "uv 0.4.0\n"),
+        ("uv", "--version"): CommandResult(0, "uv 0.4.0\n"),
     }
     return use_runner(FakeRunner(tools=("brew", "uv"), scripts=scripts))
 
@@ -158,7 +157,7 @@ def test_relay_state_is_skipped_when_the_prefix_is_not_a_git_repo(
             tools=("brew", "uv"),
             scripts={
                 **brew_script(prefix=str(sandbox.root / "nowhere")),
-                ("uv", "--version"): Result(0, "uv 0.4.0\n"),
+                ("uv", "--version"): CommandResult(0, "uv 0.4.0\n"),
             },
         )
     )

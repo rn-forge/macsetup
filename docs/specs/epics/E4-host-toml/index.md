@@ -14,7 +14,7 @@
 | [F4.3 — Profile from TOML](F4.3-profile.md) | Closed | release-4 | 1 Closed |
 | [F4.4 — Brew packages from TOML](F4.4-brew.md) | Closed | release-4 | 2 Closed |
 | [F4.5 — Migration and cutover](F4.5-migration-cutover.md) | Active | release-4 | 1 New · 2 Closed |
-| [F4.6 — Align with pykit](F4.6-align-pykit.md) | Active | release-4 | 3 New · 4 Closed |
+| [F4.6 — Align with pykit](F4.6-align-pykit.md) | Active | release-4 | 2 New · 5 Closed |
 
 <!-- END derived features -->
 

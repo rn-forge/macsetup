@@ -2,16 +2,17 @@
 
 import shutil
 
+from rn_forge.commons import CommandResult
 from support import FakeRunner
-
-from rn_forge.macsetup.domain.runner import Result
 
 PROFILE = "PATH=/x\0MACSETUP_PROFILE_LOADED=1\0"
 
 
-def scripted(zsh: Result | None = None) -> FakeRunner:
-    zsh = zsh or Result(0, PROFILE, "loading macsetup profile\n")
-    return FakeRunner(scripts={("zsh",): zsh, ("brew",): Result(0), ("uv",): Result(0)})
+def scripted(zsh: CommandResult | None = None) -> FakeRunner:
+    zsh = zsh or CommandResult(0, PROFILE, "loading macsetup profile\n")
+    return FakeRunner(
+        scripts={("zsh",): zsh, ("brew",): CommandResult(0), ("uv",): CommandResult(0)}
+    )
 
 
 def seed_versions(sandbox) -> None:
@@ -86,7 +87,7 @@ def test_keeps_uncommitted_config_changes(
 def test_a_failing_profile_source_stops_the_sync(
     sandbox, use_runner, macsetup, applied_environment
 ):
-    runner = use_runner(scripted(Result(1, "", "boom")))
+    runner = use_runner(scripted(CommandResult(1, "", "boom")))
     result = macsetup("sync")
     assert result.code == 1
     assert "boom" in result.flat

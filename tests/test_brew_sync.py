@@ -1,16 +1,16 @@
 """Port of tests/commands/brew/sync_spec.sh."""
 
+from rn_forge.commons import CommandResult
 from support import FakeRunner
 
 from rn_forge.macsetup.domain.brewfile import render_brewfile
 from rn_forge.macsetup.domain.host_config import Brew
-from rn_forge.macsetup.domain.runner import Result
 
 
 def test_installs_cleans_up_and_lists_against_the_generated_brewfile(
     sandbox, use_runner, macsetup
 ):
-    runner = FakeRunner(scripts={("brew",): Result(0)})
+    runner = FakeRunner(scripts={("brew",): CommandResult(0)})
     use_runner(runner)
     result = macsetup("brew", "sync")
     assert result.code == 0
@@ -27,7 +27,7 @@ def test_installs_cleans_up_and_lists_against_the_generated_brewfile(
 
 
 def test_an_invalid_host_config_stops_the_sync(sandbox, use_runner, macsetup):
-    runner = FakeRunner(scripts={("brew",): Result(0)})
+    runner = FakeRunner(scripts={("brew",): CommandResult(0)})
     use_runner(runner)
     (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text("[brew\n")
     result = macsetup("brew", "sync")
@@ -37,7 +37,10 @@ def test_an_invalid_host_config_stops_the_sync(sandbox, use_runner, macsetup):
 
 def test_a_failing_install_stops_with_its_exit_code(sandbox, use_runner, macsetup):
     runner = FakeRunner(
-        scripts={("brew",): Result(0), ("brew", "bundle", "install"): Result(1)}
+        scripts={
+            ("brew",): CommandResult(0),
+            ("brew", "bundle", "install"): CommandResult(1),
+        }
     )
     use_runner(runner)
     result = macsetup("brew", "sync")

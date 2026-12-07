@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
+from rn_forge.commons import CommandRunner
+
 from rn_forge.macsetup.domain.host_config import HostConfigError
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Report, Status
-from rn_forge.macsetup.domain.runner import Runner
 from rn_forge.macsetup.services.host_config import load_host_config
 
 __all__ = ["system_doctor"]
@@ -27,7 +28,7 @@ def _live_link(path: Path) -> bool:
 
 
 def _check_homebrew(
-    report: Report, layout: Layout, env: Mapping[str, str], runner: Runner
+    report: Report, layout: Layout, env: Mapping[str, str], runner: CommandRunner
 ) -> None:
     if not runner.which("brew"):
         report.add(Status.ERROR, TOOLCHAIN, "homebrew", f"homebrew not found — {_INIT}")
@@ -69,7 +70,7 @@ def _check_shkit(report: Report, layout: Layout) -> None:
 
 
 def _check_runtime_managers(
-    report: Report, layout: Layout, runner: Runner, enabled: list[str]
+    report: Report, layout: Layout, runner: CommandRunner, enabled: list[str]
 ) -> None:
     if runner.which("uv"):
         version = runner.run(["uv", "--version"]).stdout.strip()
@@ -126,7 +127,7 @@ def _check_layout(report: Report, layout: Layout) -> None:
         )
 
 
-def _check_relay(report: Report, runner: Runner) -> None:
+def _check_relay(report: Report, runner: CommandRunner) -> None:
     """Report, never as a problem, whether Homebrew carries the remote relay patch."""
     if not runner.which("brew"):
         return
@@ -170,7 +171,7 @@ def _check_config(report: Report, layout: Layout, host: str) -> list[str]:
 
 
 def system_doctor(
-    layout: Layout, env: Mapping[str, str], runner: Runner, host: str
+    layout: Layout, env: Mapping[str, str], runner: CommandRunner, host: str
 ) -> Report:
     """Check the config, toolchain and runtime layout. Presence only: no version is compared.
 

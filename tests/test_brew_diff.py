@@ -3,6 +3,7 @@
 import json
 import shutil
 
+from rn_forge.commons import CommandResult
 from support import FakeRunner, brew_script
 
 from rn_forge.macsetup.domain.brewfile import (
@@ -11,7 +12,6 @@ from rn_forge.macsetup.domain.brewfile import (
     render_brewfile,
 )
 from rn_forge.macsetup.domain.host_config import Brew
-from rn_forge.macsetup.domain.runner import Result
 
 
 def dump_script(target_text: str = 'brew "git"\nbrew "shellcheck"\nbrew "libdep"\n'):
@@ -21,11 +21,11 @@ def dump_script(target_text: str = 'brew "git"\nbrew "shellcheck"\nbrew "libdep"
         )
         with open(target, "w") as handle:
             handle.write(target_text)
-        return Result(0)
+        return CommandResult(0)
 
     return {
         ("brew", "bundle", "dump"): dump,
-        ("brew", "list", "--formula", "--installed-on-request"): Result(
+        ("brew", "list", "--formula", "--installed-on-request"): CommandResult(
             0, "git\nshellcheck\n"
         ),
     }
@@ -135,7 +135,7 @@ def test_json_diff_shows_no_proposed_edit(sandbox, use_runner, macsetup):
 
 
 def test_write_refuses_a_host_outside_hosts(sandbox, use_runner, macsetup):
-    scripts = {**dump_script(), ("hostname",): Result(0, "..\n")}
+    scripts = {**dump_script(), ("hostname",): CommandResult(0, "..\n")}
     use_runner(FakeRunner(tools=("brew",), scripts=scripts))
     result = macsetup("brew", "diff", "--write")
     assert result.code == 1
@@ -168,7 +168,8 @@ def test_host_lists_keeps_removes_appends_and_skips_shared():
 def test_write_fails_when_brew_dump_fails(sandbox, use_runner, macsetup):
     use_runner(
         FakeRunner(
-            tools=("brew",), scripts={("brew", "bundle", "dump"): Result(1, "", "boom")}
+            tools=("brew",),
+            scripts={("brew", "bundle", "dump"): CommandResult(1, "", "boom")},
         )
     )
     result = macsetup("brew", "diff", "--write")
@@ -179,7 +180,9 @@ def test_write_fails_when_brew_dump_fails(sandbox, use_runner, macsetup):
 def test_write_fails_when_brew_list_fails(sandbox, use_runner, macsetup):
     scripts = {
         **dump_script(),
-        ("brew", "list", "--formula", "--installed-on-request"): Result(1, "", "nope"),
+        ("brew", "list", "--formula", "--installed-on-request"): CommandResult(
+            1, "", "nope"
+        ),
     }
     use_runner(FakeRunner(tools=("brew",), scripts=scripts))
     result = macsetup("brew", "diff", "--write")
@@ -237,7 +240,7 @@ def test_exits_2_and_preserves_brew_detail_in_human_output(
 
 def test_brew_stderr_with_markup_prints_literally(sandbox, use_runner, macsetup):
     scripts = brew_script()
-    scripts[("brew", "bundle", "check")] = Result(1, "", "[red]boom[/red]")
+    scripts[("brew", "bundle", "check")] = CommandResult(1, "", "[red]boom[/red]")
     use_runner(FakeRunner(tools=("brew",), scripts=scripts))
     result = macsetup("brew", "diff")
     assert "[red]boom[/red]" in result.flat

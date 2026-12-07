@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
+from rn_forge.commons import CommandRunner
 from rn_forge.commons.runtime.console import console
 
 from rn_forge.macsetup.domain.layout import Layout
-from rn_forge.macsetup.domain.runner import Runner
 from rn_forge.macsetup.services.brew_diff import generate_brewfile
 
 __all__ = ["brew_sync"]
 
 
-def _stream(runner: Runner, args: list[str]) -> None:
+def _stream(runner: CommandRunner, args: list[str]) -> None:
     """Stream *args*; the first failure ends the sync with that command's exit code."""
     code = runner.stream(args)
     if code != 0:
@@ -19,7 +19,7 @@ def _stream(runner: Runner, args: list[str]) -> None:
         raise SystemExit(code)
 
 
-def brew_sync(layout: Layout, host: str, runner: Runner) -> None:
+def brew_sync(layout: Layout, host: str, runner: CommandRunner) -> None:
     """Generate the Brewfile from config, then install and clean up packages against it.
 
     Args:

@@ -6,9 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from rn_forge.commons import CommandRunner
 from rn_forge.tooling.install.home import ToolHome
-
-from rn_forge.macsetup.domain.runner import Runner
 
 __all__ = ["CONFIG_BRANCH", "Layout", "host_name"]
 
@@ -90,7 +89,7 @@ class Layout:
         return f"source {self.rendered_profile}"
 
 
-def host_name(runner: Runner) -> str:
+def host_name(runner: CommandRunner) -> str:
     """This host's short, lower-case name, as `hostname | tr A-Z a-z | cut -d. -f1`."""
     out = runner.run(["hostname"]).stdout.strip().lower()
     return out.split(".")[0]

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from rn_forge.commons import CommandResult, CommandRunner
 from rn_forge.commons.runtime.console import console
 
 from rn_forge.macsetup.domain.host_config import RUNTIMES, HostConfig
 from rn_forge.macsetup.domain.layout import Layout
-from rn_forge.macsetup.domain.runner import Result, Runner
 from rn_forge.macsetup.domain.runtimes import enabled_versions, resolve_temurin
 
 __all__ = ["system_sync"]
@@ -25,15 +25,15 @@ def shell_args(init: Path, command: list[str]) -> list[str]:
     return ["zsh", "-c", _SCRIPT, "_", str(init), *command]
 
 
-def _run(runner: Runner, init: Path, command: list[str]) -> Result:
+def _run(runner: CommandRunner, init: Path, command: list[str]) -> CommandResult:
     return runner.run(shell_args(init, command))
 
 
-def _stream(runner: Runner, init: Path, command: list[str]) -> int:
+def _stream(runner: CommandRunner, init: Path, command: list[str]) -> int:
     return runner.stream(shell_args(init, command))
 
 
-def _sync_python(layout: Layout, specs: list[str], runner: Runner) -> bool:
+def _sync_python(layout: Layout, specs: list[str], runner: CommandRunner) -> bool:
     console.info("Syncing python runtimes ...")
     installed: list[str] = []
     failed = False
@@ -59,7 +59,7 @@ def _sync_python(layout: Layout, specs: list[str], runner: Runner) -> bool:
     return not failed
 
 
-def _sync_node(layout: Layout, specs: list[str], runner: Runner) -> bool:
+def _sync_node(layout: Layout, specs: list[str], runner: CommandRunner) -> bool:
     console.info("Syncing node runtimes ...")
     init = layout.user_home / ".nvm" / "nvm.sh"
     installed: list[str] = []
@@ -91,7 +91,7 @@ def _sync_node(layout: Layout, specs: list[str], runner: Runner) -> bool:
     return not failed
 
 
-def _sync_java(layout: Layout, specs: list[str], runner: Runner) -> bool:
+def _sync_java(layout: Layout, specs: list[str], runner: CommandRunner) -> bool:
     console.info("Syncing java runtimes ...")
     init = layout.user_home / ".sdkman" / "bin" / "sdkman-init.sh"
     console.info("Searching for java versions ...")
@@ -118,7 +118,7 @@ def _sync_java(layout: Layout, specs: list[str], runner: Runner) -> bool:
     return not failed
 
 
-def system_sync(layout: Layout, config: HostConfig, runner: Runner) -> bool:
+def system_sync(layout: Layout, config: HostConfig, runner: CommandRunner) -> bool:
     """Install the python, node and java versions the host enables.
 
     Each enabled runtime is attempted even when an earlier one failed. A version

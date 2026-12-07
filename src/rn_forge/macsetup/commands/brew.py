@@ -8,6 +8,7 @@ from importlib.resources import as_file
 from pathlib import Path
 
 from rn_forge.cli import CliApp, ExitCode
+from rn_forge.commons import CommandResult, CommandRunner
 from rn_forge.commons.exceptions import AppException
 from rn_forge.commons.runtime.console import OutputMode, console
 
@@ -17,7 +18,6 @@ from rn_forge.macsetup.commands.output import JsonOption
 from rn_forge.macsetup.domain.host_config import HostConfigError
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Status
-from rn_forge.macsetup.domain.runner import Result, Runner
 from rn_forge.macsetup.services import brew_relay
 from rn_forge.macsetup.services.brew_diff import (
     brew_diff,
@@ -29,20 +29,20 @@ from rn_forge.macsetup.services.brew_sync import brew_sync
 __all__ = ["brew_app", "diff", "relay", "sync"]
 
 
-def show_stderr(result: Result) -> None:
+def show_stderr(result: CommandResult) -> None:
     """Print brew's own complaint, which it writes to stderr."""
     if result.stderr.strip():
         console.warning("{}", console.escape(result.stderr.rstrip("\n")))
 
 
-def show_all(result: Result) -> None:
+def show_all(result: CommandResult) -> None:
     """Print brew's own output for the check, as the shell version let it through."""
     if result.stdout.strip():
         output.say(result.stdout.rstrip("\n"))
     show_stderr(result)
 
 
-def show_proposed_edit(layout: Layout, host: str, run: Runner) -> None:
+def show_proposed_edit(layout: Layout, host: str, run: CommandRunner) -> None:
     """Show the `--write` edit as a diff; a failure to plan it is a warning."""
     try:
         edit = plan_host_brew(layout, host, run)

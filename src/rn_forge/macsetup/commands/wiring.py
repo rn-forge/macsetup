@@ -8,14 +8,14 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 
-from rn_forge.macsetup.adapters.process import SubprocessRunner
+from rn_forge.commons import CommandRunner, SubprocessRunner
+
 from rn_forge.macsetup.domain.layout import Layout, host_name
-from rn_forge.macsetup.domain.runner import Runner
 
 __all__ = ["apply_environment", "environment", "host", "layout", "runner"]
 
 
-def runner() -> Runner:
+def runner() -> CommandRunner:
     """The runner commands use."""
     return SubprocessRunner()
 
@@ -35,6 +35,6 @@ def layout() -> Layout:
     return Layout.from_env(environment())
 
 
-def host(run: Runner) -> str:
+def host(run: CommandRunner) -> str:
     """This host's short name."""
     return host_name(run)

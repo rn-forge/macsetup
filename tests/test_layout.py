@@ -2,12 +2,12 @@
 
 from pathlib import Path
 
+from rn_forge.commons import CommandResult
 from rn_forge.tooling.install.home import ToolHome
 from support import FakeRunner
 
 from rn_forge.macsetup.domain.layout import Layout, host_name
 from rn_forge.macsetup.domain.report import Report, Status
-from rn_forge.macsetup.domain.runner import Result
 
 
 def test_rnf_home_defaults_to_dot_rn_forge_under_home():
@@ -36,7 +36,7 @@ def test_product_home_comes_from_tool_home():
 
 
 def test_the_host_name_is_short_and_lower_case():
-    runner = FakeRunner(scripts={("hostname",): Result(0, "Rohits-MBP.local\n")})
+    runner = FakeRunner(scripts={("hostname",): CommandResult(0, "Rohits-MBP.local\n")})
     assert host_name(runner) == "rohits-mbp"
 
 

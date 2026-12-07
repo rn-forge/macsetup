@@ -7,13 +7,13 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from rn_forge.macsetup.adapters.process import SubprocessRunner
-from rn_forge.macsetup.domain.runner import NOT_FOUND, Result
+from rn_forge.commons import CommandResult, SubprocessRunner
+from rn_forge.commons.testing import FakeRunner as CommonsFakeRunner
 
-Script = Result | Callable[[Sequence[str]], Result]
+Script = CommandResult | Callable[[Sequence[str]], CommandResult]
 
 
-class FakeRunner:
+class FakeRunner(CommonsFakeRunner):
     """A runner that scripts `brew`, `uv` and `hostname`, and runs real `git`.
 
     Anything that is neither scripted nor `git` fails as "not found", so a test
@@ -25,36 +25,26 @@ class FakeRunner:
         tools: Sequence[str] = (),
         scripts: dict[tuple[str, ...], Script] | None = None,
     ) -> None:
-        self.tools = set(tools)
-        self.scripts: dict[tuple[str, ...], Script] = {
-            ("hostname",): Result(0, "testhost\n")
-        }
-        self.scripts.update(scripts or {})
-        self.calls: list[tuple[str, ...]] = []
+        super().__init__(
+            tools=tools,
+            scripts={("hostname",): CommandResult(0, "testhost\n"), **(scripts or {})},
+        )
         self._git = SubprocessRunner()
 
-    def run(self, args: Sequence[str], *, cwd: Path | None = None) -> Result:
-        self.calls.append(tuple(args))
-        for size in range(len(args), 0, -1):
-            script = self.scripts.get(tuple(args[:size]))
-            if script is not None:
-                return script(args) if callable(script) else script
-        if args[0] == "git":
+    def run(self, args: Sequence[str], *, cwd: Path | None = None) -> CommandResult:
+        if args[0] == "git" and not self._scripted(args):
+            self.calls.append(tuple(args))
             return self._git.run(args, cwd=cwd)
-        return Result(NOT_FOUND, "", f"{args[0]}: not found")
+        return super().run(args, cwd=cwd)
 
     def stream(self, args: Sequence[str], *, cwd: Path | None = None) -> int:
-        self.calls.append(tuple(args))
-        for size in range(len(args), 0, -1):
-            script = self.scripts.get(tuple(args[:size]))
-            if script is not None:
-                return (script(args) if callable(script) else script).returncode
-        if args[0] == "git":
+        if args[0] == "git" and not self._scripted(args):
+            self.calls.append(tuple(args))
             return self._git.run(args, cwd=cwd).returncode
-        return NOT_FOUND
+        return super().stream(args, cwd=cwd)
 
-    def which(self, name: str) -> bool:
-        return name in self.tools
+    def _scripted(self, args: Sequence[str]) -> bool:
+        return any(tuple(args[:n]) in self.scripts for n in range(len(args), 0, -1))
 
 
 @dataclass
@@ -141,12 +131,12 @@ def brew_script(
 ) -> dict[tuple[str, ...], Script]:
     """Scripted `brew`: version, prefix, and a `bundle check`/`cleanup` that report drift on request."""
     return {
-        ("brew", "--version"): Result(
+        ("brew", "--version"): CommandResult(
             0, f"{version}\nHomebrew/homebrew-core (git revision abc)\n"
         ),
-        ("brew", "--prefix"): Result(0, f"{prefix}\n"),
-        ("brew", "bundle", "check"): Result(1, "missing package from Brewfile\n")
+        ("brew", "--prefix"): CommandResult(0, f"{prefix}\n"),
+        ("brew", "bundle", "check"): CommandResult(1, "missing package from Brewfile\n")
         if missing
-        else Result(0, "The Brewfile's dependencies are satisfied.\n"),
-        ("brew", "bundle", "cleanup"): Result(0, extras),
+        else CommandResult(0, "The Brewfile's dependencies are satisfied.\n"),
+        ("brew", "bundle", "cleanup"): CommandResult(0, extras),
     }

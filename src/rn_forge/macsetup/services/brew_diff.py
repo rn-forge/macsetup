@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
+from rn_forge.commons import CommandResult, CommandRunner
 from rn_forge.commons.exceptions import AppException
 from rn_forge.commons.fs.documents import ConfigFormat, DocumentUtils
 from rn_forge.commons.fs.paths import PathUtils
@@ -20,7 +21,6 @@ from rn_forge.macsetup.domain.brewfile import (
 from rn_forge.macsetup.domain.host_config import HostConfigError
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Report, Status
-from rn_forge.macsetup.domain.runner import Result, Runner
 from rn_forge.macsetup.services.host_config import host_config_paths, load_host_config
 
 __all__ = [
@@ -51,7 +51,7 @@ def generate_brewfile(layout: Layout, host: str) -> Path:
     return layout.brewfile
 
 
-def _extras(cleanup: Result) -> str:
+def _extras(cleanup: CommandResult) -> str:
     """The `brew bundle cleanup` listing, up to the line that starts the `brew cleanup` preview."""
     kept: list[str] = []
     for line in cleanup.stdout.splitlines():
@@ -64,9 +64,9 @@ def _extras(cleanup: Result) -> str:
 def brew_diff(
     layout: Layout,
     host: str,
-    runner: Runner,
+    runner: CommandRunner,
     *,
-    show_output: Callable[[Result], None] | None = None,
+    show_output: Callable[[CommandResult], None] | None = None,
 ) -> Report:
     """Report drift between installed packages and the Brewfile generated from config.
 
@@ -166,7 +166,7 @@ def _edit_document(doc: Any, wanted: Mapping[str, list[str]]) -> None:
         array.extend(name for name in names if name not in present)
 
 
-def plan_host_brew(layout: Layout, host: str, runner: Runner) -> BrewEdit:
+def plan_host_brew(layout: Layout, host: str, runner: CommandRunner) -> BrewEdit:
     """Plan the edit of the host's `macsetup.toml` `[brew]` lists to match the installed packages.
 
     Comments and key order on kept entries survive. Entries in the shared
