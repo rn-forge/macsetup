@@ -29,15 +29,7 @@ def say(text: str) -> None:
 def _render_json(report: Report, counts: dict[Status, int]) -> None:
     console.json(
         {
-            "findings": [
-                {
-                    "code": finding.code,
-                    "severity": finding.severity.value,
-                    "message": finding.message,
-                    "details": finding.details,
-                }
-                for finding in report.findings()
-            ],
+            "findings": [finding.as_dict() for finding in report.findings()],
             "summary": {status.value: n for status, n in counts.items()},
         }
     )

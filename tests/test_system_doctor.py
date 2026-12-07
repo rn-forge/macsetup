@@ -185,6 +185,19 @@ def test_json_reports_findings_with_their_macsetup_status(
     assert payload["summary"] == {"error": 0, "drift": 1, "warning": 0, "ok": 13}
 
 
+def test_json_rows_carry_null_path_and_line_and_a_plain_severity(
+    sandbox, use_runner, macsetup
+):
+    healthy(sandbox, use_runner)
+    result = macsetup("system", "doctor", "--json")
+    payload = json.loads(result.out)
+    assert payload["findings"]
+    for row in payload["findings"]:
+        assert row["path"] is None
+        assert row["line"] is None
+        assert type(row["severity"]) is str
+
+
 def test_nothing_enabled_checks_only_uv(sandbox, use_runner, macsetup):
     healthy(sandbox, use_runner, config="")
     result = macsetup("system", "doctor", "--all")
