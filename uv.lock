@@ -1268,21 +1268,21 @@ wheels = [
 
 [[package]]
 name = "rn-forge-cli"
-version = "0.2.4"
+version = "0.2.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rich" },
     { name = "rn-forge-commons" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/18/0e/89083c08edc6840777c966388c448aca3228f0f9aac836d1eab530f17010/rn_forge_cli-0.2.4.tar.gz", hash = "sha256:261fca6b20f1351602490d3695e011a3b92849c89f1d14002623e1965364d144", size = 13233, upload-time = "2026-12-06T22:50:27.079Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6d/d4/cc8453c639c81301e57960cef6919baa314cb5ac3153f407930c65e4f2ca/rn_forge_cli-0.2.5.tar.gz", hash = "sha256:065ab79207163835b5bd7c364ea23db6bfbe5478e661a27d2b921e80a0c0b8af", size = 13205, upload-time = "2026-12-07T19:05:46.04Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bd/17/546c038c89d6578cec1b8f1cd99eeca2a092d41bd57365c54d59f5136a04/rn_forge_cli-0.2.4-py3-none-any.whl", hash = "sha256:4ec9c2debab3ab39910474f76a11f43756d87aafcf115f53ba3674a63a38815d", size = 15449, upload-time = "2026-12-06T22:50:25.976Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/ee/d6d99f19598410f91b000d401c1a4a4425ab7ece07667e3b2208514162bb/rn_forge_cli-0.2.5-py3-none-any.whl", hash = "sha256:0546778eead9507bed5b352ef944b57faa05e4f99abab8585a3131fe91602a2e", size = 15443, upload-time = "2026-12-07T19:05:44.905Z" },
 ]
 
 [[package]]
 name = "rn-forge-commons"
-version = "0.10.5"
+version = "0.10.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dacite" },
@@ -1291,9 +1291,9 @@ dependencies = [
     { name = "tomlkit" },
     { name = "verboselogs" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/31/f1/a97fa3d0413f1768f3e3cd192ea6b5cd6a85ec7cbbecd775472f7a6dd8d0/rn_forge_commons-0.10.5.tar.gz", hash = "sha256:a53a0e6cd69c7b14d6dad2312747f9521ba94c55c917f24b797237cb18f3e16b", size = 107481, upload-time = "2026-12-06T22:50:20.727Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ee/6b/28748450000908fc9a21038c59cd483cb7ddfab9fd4c97dba8b1d4228327/rn_forge_commons-0.10.6.tar.gz", hash = "sha256:a40d8d4ba4c3a992c5ef3e9eb767fc585e17960e5088ae8a2ebcfa85775a032d", size = 107569, upload-time = "2026-12-07T19:05:37.358Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/98/ff/ba34b8a469a2e165bcda0cf72ccf599e40b9c59961b8f580f95171997e45/rn_forge_commons-0.10.5-py3-none-any.whl", hash = "sha256:5cbffb12b9ed225387f643132eb1feaa0a9521a43348d9948536351bb943dae7", size = 128418, upload-time = "2026-12-06T22:50:19.35Z" },
+    { url = "https://files.pythonhosted.org/packages/94/13/7da05d94b190d4e5f6d8c24e65ff73c2162e407c06830bbf5a86b9d4e4d3/rn_forge_commons-0.10.6-py3-none-any.whl", hash = "sha256:d7578a22a661af15a93ec32a93ff81b094e9e18d2411143f6f0eda8853ba61c8", size = 128482, upload-time = "2026-12-07T19:05:36.117Z" },
 ]
 
 [[package]]
@@ -1332,9 +1332,9 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "rn-forge-cli", specifier = ">=0.2.4,<0.3" },
-    { name = "rn-forge-commons", specifier = ">=0.10.5,<0.11" },
-    { name = "rn-forge-tooling", specifier = ">=0.4.0,<0.5" },
+    { name = "rn-forge-cli", specifier = ">=0.2.5,<0.3" },
+    { name = "rn-forge-commons", specifier = ">=0.10.6,<0.11" },
+    { name = "rn-forge-tooling", specifier = ">=0.5.1,<0.6" },
 ]
 
 [package.metadata.requires-dev]
@@ -1363,15 +1363,15 @@ docs = [
 
 [[package]]
 name = "rn-forge-tooling"
-version = "0.4.0"
+version = "0.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rn-forge-cli" },
     { name = "rn-forge-commons" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/53/da/d869cc4e721632716012ab47633cb3213a8f3ad7ee0da58104c6c6f1f4b9/rn_forge_tooling-0.4.0.tar.gz", hash = "sha256:1d8ef6dc8fb19fc915c6a64d3dd5b4c02f53d01e889a59934eb8aa6f9da18238", size = 22115, upload-time = "2026-11-21T02:02:31.42Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ba/fe/8d56cf3147b0eba9f169adabc418c6ecf34841e4c97df79ae49099087281/rn_forge_tooling-0.5.1.tar.gz", hash = "sha256:8a1e3a06a47a7b911501da8848a2407987f42b0ccd793fb7cf9d3561269639e1", size = 22610, upload-time = "2026-12-06T22:50:50.375Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e0/c1/7719fa17cb99c5c236cb72a0f426f23919bbf14c0a50dc1a8e32baeac47e/rn_forge_tooling-0.4.0-py3-none-any.whl", hash = "sha256:b22b1332656f79204e0fac99ac9006d5036ccbf611dffd3236e2ae4fc74d1b1d", size = 26490, upload-time = "2026-11-21T02:02:30.344Z" },
+    { url = "https://files.pythonhosted.org/packages/15/51/812a720edc8c70b559005fa152919db0ad1947f8657225875129e796231f/rn_forge_tooling-0.5.1-py3-none-any.whl", hash = "sha256:08d3d6df0e98137622a7acecebe4728d6e8981846dfcb6da110cf84b326362cb", size = 27136, upload-time = "2026-12-06T22:50:49.151Z" },
 ]
 
 [[package]]
