@@ -235,6 +235,14 @@ def test_exits_2_and_preserves_brew_detail_in_human_output(
     assert "0 ok, 0 warning, 1 drift, 0 error" in result.out
 
 
+def test_brew_stderr_with_markup_prints_literally(sandbox, use_runner, macsetup):
+    scripts = brew_script()
+    scripts[("brew", "bundle", "check")] = Result(1, "", "[red]boom[/red]")
+    use_runner(FakeRunner(tools=("brew",), scripts=scripts))
+    result = macsetup("brew", "diff")
+    assert "[red]boom[/red]" in result.flat
+
+
 def test_json_suppresses_brew_output(sandbox, use_runner, macsetup):
     use_runner(
         FakeRunner(

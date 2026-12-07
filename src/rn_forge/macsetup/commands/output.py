@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from rich.markup import escape
 from rn_forge.cli import JsonOption
 from rn_forge.commons.runtime.console import OutputMode, console
 
@@ -36,7 +35,7 @@ def _render_json(report: Report, counts: dict[Status, int]) -> None:
 
 
 def _emit(status: Status, message: str) -> None:
-    text = escape(message)
+    text = console.escape(message)
     if status is Status.ERROR:
         console.error("{}", text)
     elif status is Status.OK:

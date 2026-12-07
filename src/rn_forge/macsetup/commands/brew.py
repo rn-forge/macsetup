@@ -7,7 +7,6 @@ from contextlib import ExitStack
 from importlib.resources import as_file
 from pathlib import Path
 
-from rich.markup import escape
 from rn_forge.cli import CliApp, ExitCode
 from rn_forge.commons.exceptions import AppException
 from rn_forge.commons.runtime.console import OutputMode, console
@@ -33,7 +32,7 @@ __all__ = ["brew_app", "diff", "relay", "sync"]
 def show_stderr(result: Result) -> None:
     """Print brew's own complaint, which it writes to stderr."""
     if result.stderr.strip():
-        console.warning("{}", escape(result.stderr.rstrip("\n")))
+        console.warning("{}", console.escape(result.stderr.rstrip("\n")))
 
 
 def show_all(result: Result) -> None:
@@ -48,7 +47,7 @@ def show_proposed_edit(layout: Layout, host: str, run: Runner) -> None:
     try:
         edit = plan_host_brew(layout, host, run)
     except (AppException, HostConfigError) as error:
-        console.warning("{}", escape(error.message))
+        console.warning("{}", console.escape(error.message))
         return
     label = str(edit.path)
     text = "".join(
@@ -78,11 +77,12 @@ def diff(all: bool = False, write: bool = False, json: JsonOption = False) -> No
         edit = plan_host_brew(layout, host, run)
         if edit.before == edit.after:
             console.info(
-                "{} already matches the installed packages", escape(str(edit.path))
+                "{} already matches the installed packages",
+                console.escape(str(edit.path)),
             )
         else:
             write_host_brew(edit)
-            console.success("updated {}", escape(str(edit.path)))
+            console.success("updated {}", console.escape(str(edit.path)))
         return
     human = console.mode is not OutputMode.JSON
     report = brew_diff(layout, host, run, show_output=show_all if human else None)

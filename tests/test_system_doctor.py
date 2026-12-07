@@ -232,3 +232,9 @@ def test_an_invalid_config_is_a_json_finding(sandbox, use_runner, macsetup):
     assert result.code == 1
     payload = json.loads(result.out)
     assert any(f["code"] == "config.host-config" for f in payload["findings"])
+
+
+def test_markup_in_a_report_message_prints_literally(sandbox, use_runner, macsetup):
+    healthy(sandbox, use_runner, config='"[bold]x[/bold] [" = 1\n')
+    result = macsetup("system", "doctor", "--all")
+    assert "[bold]x[/bold] [" in result.flat
