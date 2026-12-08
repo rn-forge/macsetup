@@ -52,8 +52,8 @@ before the cutover.
 
 ## Progress
 
-F4.1–F4.4 and F4.6 closed. F4.8, presets, is next; F4.5 then waits on S4.5.3,
-the cutover, which ships `6.0.0`.
+F4.1–F4.4, F4.6 and F4.8 closed. F4.5 waits on S4.5.3, the cutover, which ships
+`6.0.0`.
 
 ## Commits
 
