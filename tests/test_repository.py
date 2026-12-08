@@ -40,5 +40,5 @@ def test_nothing_sources_shkit():
     assert offenders == []
 
 
-def test_version_is_3_0_0():
-    assert importlib.metadata.version("rn-forge-macsetup") == "4.1.0"
+def test_version_is_5_0_0():
+    assert importlib.metadata.version("rn-forge-macsetup") == "5.0.0"
