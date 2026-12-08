@@ -16,7 +16,7 @@
 | [F4.5 — Migration and cutover](F4.5-migration-cutover.md) | Active | release-4 | 1 New · 2 Closed |
 | [F4.6 — Align with pykit](F4.6-align-pykit.md) | Closed | release-4 | 5 Closed |
 | [F4.7 — Command context from rn-forge-cli](F4.7-cli-context.md) | New | deferred | 2 New |
-| [F4.8 — Shared presets a host includes](F4.8-presets.md) | Active | release-4 | 1 New · 1 Closed |
+| [F4.8 — Shared presets a host includes](F4.8-presets.md) | Active | release-4 | 1 Active · 1 Closed |
 
 <!-- END derived features -->
 
