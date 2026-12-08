@@ -5,6 +5,8 @@ Covers the whole epic: the config model F4.1 builds and the three consumers
 are decided in [ADR-0001](../../../adr/ADR-0001.md); this page says how they are
 used. Nothing here is decided beyond that ADR until the features land.
 
+F4.8 and ADR-0002 replaced this page's shared merge, `exclude` and `enabled`.
+
 ## Files
 
 - `shared/macsetup.toml` and `hosts/<host>/macsetup.toml`, both optional, in the

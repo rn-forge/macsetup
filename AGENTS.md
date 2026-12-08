@@ -35,13 +35,13 @@ are in [README.md](README.md). This file holds what an agent needs beyond that.
 These look like bugs or gaps but are decisions. Don't "fix" them without asking.
 
 - `system doctor` is presence-only: it checks `uv` always, and nvm and SDKMAN
-  only for the runtimes the host enables, rather than diffing installed
-  runtime versions against the configured ones.
+  only for the runtimes the host enables (a runtime is enabled when the merged
+  config gives it versions), rather than diffing installed runtime versions
+  against the configured ones.
 - `system sync` skips rather than aborts: a runtime version with no match, or
   one that fails to install, is logged and skipped, and the command exits 1 at
   the end if anything was skipped. There is no hard-coded fallback pin. A
-  runtime the host does not enable is skipped without failing; an enabled
-  runtime with no versions fails.
+  runtime the host does not enable is skipped without failing.
 - `profile sync` patches `.zshrc` before its `source $ZSH/oh-my-zsh.sh` line,
   because `plugins=()` must be set before oh-my-zsh reads it. Both `.zprofile`
   and `.zshrc` get their own copy of the block, since non-login shells source

@@ -57,7 +57,8 @@ Sync runs these steps in order:
 1. `macsetup brew sync` installs and removes packages to match the Brewfile
    generated from the merged `[brew]` tables.
 1. `macsetup system sync` installs the configured Python, Node.js, and Java
-   versions for the runtimes the host enables; a runtime that is not enabled
+   versions for the runtimes the host enables, those with versions in its
+   merged config from the presets it includes; a runtime that is not enabled
    is skipped without failing. Unresolved or failed versions are skipped while
    the remaining versions continue; the command exits nonzero after all
    attempts if any were skipped.
@@ -93,8 +94,9 @@ Doctor-style checks use these exit codes:
 
 `brew diff --write` is a mutation rather than a report: it edits the current
 host's `[brew]` lists in `macsetup.toml` in place, keeping comments, adding
-installed packages that are missing. It never copies shared entries and never
-edits `exclude`. Without `--write`, drift shows the proposed edit as a diff.
+installed packages that are missing. It never copies entries from the host's
+included presets and never edits `include`. Without `--write`, drift shows the
+proposed edit as a diff.
 
 ## Configuration
 

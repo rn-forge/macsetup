@@ -24,21 +24,26 @@ macsetup-config/
 
 ## The TOML config
 
-`shared/macsetup.toml` and `hosts/<host>/macsetup.toml` are both optional and
-merge host over shared. A host is known when `hosts/<host>/` exists. The tables:
+`shared/macsetup.toml` and `hosts/<host>/macsetup.toml` are both optional.
+Shared holds only named presets, `[presets.<name>]`; a preset has the host
+tables below without `include`. A host names the presets it takes in `include`
+and holds only what no included preset supplies. A host is known when
+`hosts/<host>/` exists. The tables:
 
-- `[runtimes]` — `enabled` (host only) lists the runtimes the host manages from
-  `python`, `node` and `java`; `[runtimes.<name>] versions` lists the
-  versions.
+- `[runtimes.<name>]` for `python`, `node` and `java` — `versions` lists the
+  versions. A runtime is enabled when its merged versions list is not empty.
 - `[env]` — environment variables exported by the rendered profile.
 - `[profile]` — `omz_plugins`, the oh-my-zsh plugins.
-- `[brew]` — `taps`, `formulae`, `casks`, and `exclude` (host only).
+- `[brew]` — `taps`, `formulae` and `casks`.
 
-Lists are the union of shared then host, with duplicates removed and order
-preserved. The host wins scalars such as an `[env]` value. `exclude` removes
-shared brew entries from the host. The first version across the merged list is
-the default and all are installed side by side. An unknown key or a wrong type
-is an error naming the file and key.
+The layers are each included preset in `include` order, then the host's own
+tables. Lists are the union in that order, with duplicates removed and order
+preserved, and the last layer wins scalars such as an `[env]` value. The first
+version across the merged list is the default and all are installed side by
+side. An unknown key, a wrong type, or an `include` naming a preset that does
+not exist is an error naming the file and key. `runtimes.enabled` and
+`brew.exclude` are gone: a host that wants less includes fewer presets. An empty
+host file is empty and takes no preset.
 
 `system sync` installs only the enabled runtimes; one that is not enabled is
 skipped at info level and is not a failure. `system init` installs nvm only for
@@ -58,8 +63,8 @@ The Brewfile is not hand-kept: `profile sync`, `brew sync` and `brew diff`
 generate `~/.rn-forge/macsetup/Brewfile` from the merged `[brew]` tables.
 
 To add a machine, create `hosts/<hostname>/` with a `macsetup.toml` that sets
-`[runtimes] enabled` and any host-only entries, publish the change, and run
-`macsetup sync` on that machine.
+`include` and any host-only entries, publish the change, and run `macsetup sync`
+on that machine.
 
 ## Updating the checkout
 
