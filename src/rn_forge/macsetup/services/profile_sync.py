@@ -8,11 +8,13 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
+from rn_forge.commons import CommandRunner
 from rn_forge.commons.exceptions import AppException
+from rn_forge.commons.fs.paths import PathUtils
 
 from rn_forge.macsetup import assets
 from rn_forge.macsetup.domain.layout import Layout
-from rn_forge.macsetup.domain.runner import Runner
+from rn_forge.macsetup.services.brew_diff import generate_brewfile
 from rn_forge.macsetup.services.profile_check import render_profile
 
 __all__ = [
@@ -50,26 +52,22 @@ def backup(layout: Layout, path: Path) -> None:
 
 
 def render_host_profile(layout: Layout, host: str) -> None:
-    """Write the rendered `profile.zsh` and copy the host's Brewfile into the product home.
+    """Write the rendered `profile.zsh` and the Brewfile generated from config.
 
     Raises:
-        AppException: The host has no profile or no Brewfile. The profile is
-            already written when the Brewfile is the one missing.
+        AppException: The host has no directory.
+        HostConfigError: A `macsetup.toml` is invalid.
     """
     host_dir = layout.config_home / "hosts" / host
-    if not (host_dir / "profile.zsh").is_file():
+    if not host_dir.is_dir():
         raise AppException(
-            "no profile for host '{}' — create hosts/{}/ in macsetup-config", host, host
+            "no config for host '{}' — create hosts/{}/ in macsetup-config", host, host
         )
     layout.product_home.mkdir(parents=True, exist_ok=True)
-    layout.rendered_profile.write_bytes(render_profile(layout, host))
-    if not (host_dir / "Brewfile").is_file():
-        raise AppException(
-            "no Brewfile for host '{}' — create hosts/{}/Brewfile in macsetup-config",
-            host,
-            host,
-        )
-    shutil.copyfile(host_dir / "Brewfile", layout.product_home / "Brewfile")
+    PathUtils.atomic_write(
+        render_profile(layout, host), layout.rendered_profile, mode=0o644
+    )
+    generate_brewfile(layout, host)
 
 
 def _contains(path: Path, text: str) -> bool:
@@ -125,7 +123,7 @@ def update_zshrc(layout: Layout) -> None:
 def _install_asset(destination: Path, name: str) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.is_symlink():
-        destination.unlink()
+        PathUtils.delete(destination)
     destination.write_bytes(assets.read_asset("profiles", "shared", name))
 
 
@@ -151,7 +149,7 @@ def profile_sync(layout: Layout, host: str) -> None:
     """Render the profile for *host*, then apply it to the rc files, theme and keybindings.
 
     Raises:
-        AppException: The host has no profile or Brewfile.
+        AppException: The host has no directory.
     """
     render_host_profile(layout, host)
     update_zprofile(layout)
@@ -160,7 +158,9 @@ def profile_sync(layout: Layout, host: str) -> None:
     install_keybindings(layout)
 
 
-def profile_environment(layout: Layout, runner: Runner) -> tuple[dict[str, str], str]:
+def profile_environment(
+    layout: Layout, runner: CommandRunner
+) -> tuple[dict[str, str], str]:
     """Source the rendered profile in zsh and return the environment it leaves behind.
 
     Returns:

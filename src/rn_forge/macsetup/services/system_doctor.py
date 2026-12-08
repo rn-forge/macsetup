@@ -5,14 +5,18 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
+from rn_forge.commons import CommandRunner
+
+from rn_forge.macsetup.domain.host_config import HostConfigError
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Report, Status
-from rn_forge.macsetup.domain.runner import Runner
+from rn_forge.macsetup.services.host_config import load_host_config
 
 __all__ = ["system_doctor"]
 
 TOOLCHAIN = "toolchain"
 RUNTIME = "runtime"
+CONFIG = "config"
 OMZ_PLUGINS = ("zsh-completions", "zsh-autosuggestions", "zsh-syntax-highlighting")
 RELAY_SUBJECT = "rn-forge: apply Homebrew remote relay"
 _INIT = "run 'macsetup system init'"
@@ -24,7 +28,7 @@ def _live_link(path: Path) -> bool:
 
 
 def _check_homebrew(
-    report: Report, layout: Layout, env: Mapping[str, str], runner: Runner
+    report: Report, layout: Layout, env: Mapping[str, str], runner: CommandRunner
 ) -> None:
     if not runner.which("brew"):
         report.add(Status.ERROR, TOOLCHAIN, "homebrew", f"homebrew not found — {_INIT}")
@@ -65,20 +69,24 @@ def _check_shkit(report: Report, layout: Layout) -> None:
         report.add(Status.DRIFT, TOOLCHAIN, "shkit", f"shkit not found — {_INIT}")
 
 
-def _check_runtime_managers(report: Report, layout: Layout, runner: Runner) -> None:
+def _check_runtime_managers(
+    report: Report, layout: Layout, runner: CommandRunner, enabled: list[str]
+) -> None:
     if runner.which("uv"):
         version = runner.run(["uv", "--version"]).stdout.strip()
         report.add(Status.OK, TOOLCHAIN, "uv", version)
     else:
         report.add(Status.DRIFT, TOOLCHAIN, "uv", f"uv not found — {_INIT}")
-    if (layout.user_home / ".nvm").is_dir():
-        report.add(Status.OK, TOOLCHAIN, "nvm", "nvm present")
-    else:
-        report.add(Status.DRIFT, TOOLCHAIN, "nvm", f"nvm not found — {_INIT}")
-    if (layout.user_home / ".sdkman" / "bin" / "sdkman-init.sh").is_file():
-        report.add(Status.OK, TOOLCHAIN, "sdkman", "sdkman present")
-    else:
-        report.add(Status.DRIFT, TOOLCHAIN, "sdkman", f"sdkman not found — {_INIT}")
+    if "node" in enabled:
+        if (layout.user_home / ".nvm").is_dir():
+            report.add(Status.OK, TOOLCHAIN, "nvm", "nvm present")
+        else:
+            report.add(Status.DRIFT, TOOLCHAIN, "nvm", f"nvm not found — {_INIT}")
+    if "java" in enabled:
+        if (layout.user_home / ".sdkman" / "bin" / "sdkman-init.sh").is_file():
+            report.add(Status.OK, TOOLCHAIN, "sdkman", "sdkman present")
+        else:
+            report.add(Status.DRIFT, TOOLCHAIN, "sdkman", f"sdkman not found — {_INIT}")
 
 
 def _check_layout(report: Report, layout: Layout) -> None:
@@ -119,7 +127,7 @@ def _check_layout(report: Report, layout: Layout) -> None:
         )
 
 
-def _check_relay(report: Report, runner: Runner) -> None:
+def _check_relay(report: Report, runner: CommandRunner) -> None:
     """Report, never as a problem, whether Homebrew carries the remote relay patch."""
     if not runner.which("brew"):
         return
@@ -147,13 +155,35 @@ def _check_relay(report: Report, runner: Runner) -> None:
         )
 
 
-def system_doctor(layout: Layout, env: Mapping[str, str], runner: Runner) -> Report:
-    """Check the toolchain and the runtime layout. Presence only: no version is compared."""
+def _check_config(report: Report, layout: Layout, host: str) -> list[str]:
+    """Report whether `macsetup.toml` is valid; return the enabled runtimes (none when invalid)."""
+    found = Report(CONFIG)
+    enabled: list[str] = []
+    try:
+        config = load_host_config(layout, host)
+    except HostConfigError as error:
+        found.add(Status.ERROR, TOOLCHAIN, "host-config", error.message)
+    else:
+        found.add(Status.OK, TOOLCHAIN, "host-config", "macsetup.toml is valid")
+        enabled = list(config.runtimes.enabled)
+    report.extend(found)
+    return enabled
+
+
+def system_doctor(
+    layout: Layout, env: Mapping[str, str], runner: CommandRunner, host: str
+) -> Report:
+    """Check the config, toolchain and runtime layout. Presence only: no version is compared.
+
+    An invalid `macsetup.toml` is reported as an error and the host is treated
+    as enabling no runtime.
+    """
     report = Report("system")
+    enabled = _check_config(report, layout, host)
     _check_homebrew(report, layout, env, runner)
     _check_ohmyzsh(report, layout)
     _check_shkit(report, layout)
-    _check_runtime_managers(report, layout, runner)
+    _check_runtime_managers(report, layout, runner, enabled)
     _check_layout(report, layout)
     _check_relay(report, runner)
     return report

@@ -6,7 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from rn_forge.macsetup.domain.runner import Runner
+from rn_forge.commons import CommandRunner
+from rn_forge.tooling.install.home import ToolHome
 
 __all__ = ["CONFIG_BRANCH", "Layout", "host_name"]
 
@@ -39,7 +40,7 @@ class Layout:
     @property
     def product_home(self) -> Path:
         """`<rnf home>/macsetup`."""
-        return self.rnf_home / "macsetup"
+        return ToolHome("macsetup", self.rnf_home).product_dir
 
     @property
     def config_home(self) -> Path:
@@ -50,6 +51,11 @@ class Layout:
     def rendered_profile(self) -> Path:
         """The `profile.zsh` that `profile sync` renders."""
         return self.product_home / "profile.zsh"
+
+    @property
+    def brewfile(self) -> Path:
+        """The Brewfile generated from `macsetup.toml`."""
+        return self.product_home / "Brewfile"
 
     @property
     def backup_home(self) -> Path:
@@ -83,7 +89,7 @@ class Layout:
         return f"source {self.rendered_profile}"
 
 
-def host_name(runner: Runner) -> str:
+def host_name(runner: CommandRunner) -> str:
     """This host's short, lower-case name, as `hostname | tr A-Z a-z | cut -d. -f1`."""
     out = runner.run(["hostname"]).stdout.strip().lower()
     return out.split(".")[0]

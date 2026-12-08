@@ -46,7 +46,7 @@ Review the checkout, then run `macsetup sync` again to apply it.
 - [Commands](docs/guides/commands.md): the bootstrap, sync behavior,
   health-report exit codes, configuration, and the `macsetup self` lifecycle.
 - [Configuration model](docs/architecture/config-model.md): shared and
-  host-specific profiles, Brewfiles, runtime versions, and the persistent
+  host-specific profiles, the `macsetup.toml` config, and the persistent
   `macsetup-config` checkout.
 - [Runtime layout](docs/architecture/runtime-layout.md): versioned
   installations, stable symlinks, and the bootstrap.

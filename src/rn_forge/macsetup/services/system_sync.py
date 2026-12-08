@@ -4,37 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from rn_forge.commons import CommandResult, CommandRunner
 from rn_forge.commons.runtime.console import console
 
+from rn_forge.macsetup.domain.host_config import RUNTIMES, HostConfig
 from rn_forge.macsetup.domain.layout import Layout
-from rn_forge.macsetup.domain.runner import Result, Runner
-from rn_forge.macsetup.domain.runtimes import merge_versions, resolve_temurin
+from rn_forge.macsetup.domain.runtimes import enabled_versions, resolve_temurin
 
 __all__ = ["system_sync"]
 
 _SCRIPT = 'export PAGER=cat; source "$1" && shift && "$@"'
-
-
-def _versions(layout: Layout, host: str, runtime: str) -> list[str]:
-    """The merged version list for *runtime*; logs an error and returns [] when empty."""
-
-    def read(path: Path) -> str | None:
-        return path.read_text() if path.is_file() else None
-
-    name = f"{runtime}-versions"
-    specs = merge_versions(
-        read(layout.config_home / "shared" / name),
-        read(layout.config_home / "hosts" / host / name),
-    )
-    if not specs:
-        console.error(
-            "no {} versions configured — add shared/{} or hosts/{}/{} to macsetup-config",
-            runtime,
-            name,
-            host,
-            name,
-        )
-    return specs
 
 
 def shell_args(init: Path, command: list[str]) -> list[str]:
@@ -46,19 +25,16 @@ def shell_args(init: Path, command: list[str]) -> list[str]:
     return ["zsh", "-c", _SCRIPT, "_", str(init), *command]
 
 
-def _run(runner: Runner, init: Path, command: list[str]) -> Result:
+def _run(runner: CommandRunner, init: Path, command: list[str]) -> CommandResult:
     return runner.run(shell_args(init, command))
 
 
-def _stream(runner: Runner, init: Path, command: list[str]) -> int:
+def _stream(runner: CommandRunner, init: Path, command: list[str]) -> int:
     return runner.stream(shell_args(init, command))
 
 
-def _sync_python(layout: Layout, host: str, runner: Runner) -> bool:
+def _sync_python(layout: Layout, specs: list[str], runner: CommandRunner) -> bool:
     console.info("Syncing python runtimes ...")
-    specs = _versions(layout, host, "python")
-    if not specs:
-        return False
     installed: list[str] = []
     failed = False
     for spec in specs:
@@ -83,12 +59,9 @@ def _sync_python(layout: Layout, host: str, runner: Runner) -> bool:
     return not failed
 
 
-def _sync_node(layout: Layout, host: str, runner: Runner) -> bool:
+def _sync_node(layout: Layout, specs: list[str], runner: CommandRunner) -> bool:
     console.info("Syncing node runtimes ...")
     init = layout.user_home / ".nvm" / "nvm.sh"
-    specs = _versions(layout, host, "node")
-    if not specs:
-        return False
     installed: list[str] = []
     failed = False
     for spec in specs:
@@ -118,12 +91,9 @@ def _sync_node(layout: Layout, host: str, runner: Runner) -> bool:
     return not failed
 
 
-def _sync_java(layout: Layout, host: str, runner: Runner) -> bool:
+def _sync_java(layout: Layout, specs: list[str], runner: CommandRunner) -> bool:
     console.info("Syncing java runtimes ...")
     init = layout.user_home / ".sdkman" / "bin" / "sdkman-init.sh"
-    specs = _versions(layout, host, "java")
-    if not specs:
-        return False
     console.info("Searching for java versions ...")
     listing = _run(runner, init, ["sdk", "list", "java"]).stdout
     installed: list[str] = []
@@ -148,23 +118,35 @@ def _sync_java(layout: Layout, host: str, runner: Runner) -> bool:
     return not failed
 
 
-def system_sync(layout: Layout, host: str, runner: Runner) -> bool:
-    """Install every configured python, node and java version.
+def system_sync(layout: Layout, config: HostConfig, runner: CommandRunner) -> bool:
+    """Install the python, node and java versions the host enables.
 
-    Each runtime is attempted even when an earlier one failed. A version that
-    cannot be resolved or installed is logged and skipped.
+    Each enabled runtime is attempted even when an earlier one failed. A version
+    that cannot be resolved or installed is logged and skipped. A runtime the
+    host does not enable is skipped and counts as success.
 
     Args:
-        layout: Where the config checkout is.
-        host: The host name, which selects the host version files.
+        layout: Where the user's home is.
+        config: The merged host configuration (enabled runtimes and versions).
         runner: Runs `uv`, `nvm` and `sdk`.
 
     Returns:
-        True when nothing was skipped and every runtime had a version list.
+        True when nothing was skipped and every enabled runtime had versions.
     """
-    results = [
-        _sync_python(layout, host, runner),
-        _sync_node(layout, host, runner),
-        _sync_java(layout, host, runner),
-    ]
+    versions = enabled_versions(config)
+    sync = {"python": _sync_python, "node": _sync_node, "java": _sync_java}
+    results: list[bool] = []
+    for name in RUNTIMES:
+        if name not in versions:
+            console.info("{} not enabled for this host — skipping", name)
+            continue
+        if not versions[name]:
+            console.error(
+                "no {} versions configured — add runtimes.{}.versions to macsetup.toml",
+                name,
+                name,
+            )
+            results.append(False)
+            continue
+        results.append(sync[name](layout, versions[name], runner))
     return all(results)

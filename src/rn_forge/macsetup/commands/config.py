@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from rich.markup import escape
 from rn_forge.cli import CliApp
 from rn_forge.commons.exceptions import AppException
 from rn_forge.commons.runtime.console import console
@@ -22,9 +21,9 @@ __all__ = ["config_app", "pull", "push", "reset", "status"]
 def notify(kind: str, text: str) -> None:
     """Print one progress line from a config service."""
     if kind == "success":
-        console.success("{}", escape(text))
+        console.success("{}", console.escape(text))
     elif kind in ("info", "notice"):
-        console.info("{}", escape(text))
+        console.info("{}", console.escape(text))
     else:
         output.say(text)
 
@@ -36,9 +35,9 @@ def status() -> None:
     """
     for kind, text in config_status(wiring.layout(), wiring.runner()):
         if kind == "success":
-            console.success("{}", escape(text))
+            console.success("{}", console.escape(text))
         elif kind == "notice":
-            console.info("{}", escape(text))
+            console.info("{}", console.escape(text))
         else:
             output.say(text)
 

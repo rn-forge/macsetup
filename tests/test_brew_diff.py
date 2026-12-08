@@ -3,14 +3,15 @@
 import json
 import shutil
 
-import pytest
-from rn_forge.commons.exceptions import AppException
+from rn_forge.commons import CommandResult
 from support import FakeRunner, brew_script
 
-from rn_forge.macsetup.domain.brewfile import dedupe_brewfile
-from rn_forge.macsetup.domain.layout import Layout
-from rn_forge.macsetup.domain.runner import Result
-from rn_forge.macsetup.services.brew_diff import brewfile_path
+from rn_forge.macsetup.domain.brewfile import (
+    host_lists,
+    installed_packages,
+    render_brewfile,
+)
+from rn_forge.macsetup.domain.host_config import Brew
 
 
 def dump_script(target_text: str = 'brew "git"\nbrew "shellcheck"\nbrew "libdep"\n'):
@@ -20,11 +21,11 @@ def dump_script(target_text: str = 'brew "git"\nbrew "shellcheck"\nbrew "libdep"
         )
         with open(target, "w") as handle:
             handle.write(target_text)
-        return Result(0)
+        return CommandResult(0)
 
     return {
         ("brew", "bundle", "dump"): dump,
-        ("brew", "list", "--formula", "--installed-on-request"): Result(
+        ("brew", "list", "--formula", "--installed-on-request"): CommandResult(
             0, "git\nshellcheck\n"
         ),
     }
@@ -52,23 +53,123 @@ def test_write_fails_when_the_checkout_is_missing(sandbox, use_runner, macsetup)
     assert "macsetup config checkout is missing" in result.flat
 
 
-def test_write_updates_the_host_brewfile_and_drops_dependency_formulae(
+HOST_TOML = (
+    "# my laptop\n"
+    "[brew]\n"
+    'exclude = ["old"]\n'
+    "formulae = [\n"
+    '    "gone",\n'
+    '    "shellcheck",  # linter\n'
+    "]\n"
+)
+
+
+def host_file(sandbox):
+    return sandbox.config / "hosts" / "testhost" / "macsetup.toml"
+
+
+def test_write_edits_the_host_lists_in_place_keeping_comments(
     sandbox, use_runner, macsetup
 ):
     use_runner(FakeRunner(tools=("brew",), scripts=dump_script()))
+    (sandbox.config / "shared" / "macsetup.toml").write_text(
+        '[brew]\nformulae = ["git"]\n'
+    )
+    host_file(sandbox).write_text(HOST_TOML)
     result = macsetup("brew", "diff", "--write")
     assert result.code == 0
-    assert "Brewfile updated" in result.flat
-    brewfile = (sandbox.config / "hosts" / "testhost" / "Brewfile").read_text()
-    assert 'brew "git"' in brewfile
-    assert 'brew "shellcheck"' in brewfile
-    assert "libdep" not in brewfile
+    assert "updated" in result.flat
+    text = host_file(sandbox).read_text()
+    assert text.startswith("# my laptop\n")
+    assert '"shellcheck",  # linter' in text
+    assert "gone" not in text
+    assert "git" not in text
+    assert "libdep" not in text
+    assert 'exclude = ["old"]' in text
+    assert not (sandbox.config / "hosts" / "testhost" / "Brewfile.new").exists()
+
+
+def test_write_creates_the_host_file_when_absent(sandbox, use_runner, macsetup):
+    use_runner(FakeRunner(tools=("brew",), scripts=dump_script()))
+    assert not host_file(sandbox).exists()
+    assert macsetup("brew", "diff", "--write").code == 0
+    text = host_file(sandbox).read_text()
+    assert "[brew]" in text
+    assert '"git"' in text and '"shellcheck"' in text
+    assert "libdep" not in text
+
+
+def test_write_leaves_the_file_alone_when_nothing_changes(
+    sandbox, use_runner, macsetup
+):
+    use_runner(FakeRunner(tools=("brew",), scripts=dump_script()))
+    host_file(sandbox).write_text(
+        '# keep\n[brew]\nformulae = [\n    "git",\n    "shellcheck",\n]\n'
+    )
+    before = host_file(sandbox).read_bytes()
+    result = macsetup("brew", "diff", "--write")
+    assert result.code == 0
+    assert "already matches" in result.flat
+    assert host_file(sandbox).read_bytes() == before
+
+
+def test_diff_with_drift_shows_the_proposed_edit_and_writes_nothing(
+    sandbox, use_runner, macsetup
+):
+    scripts = {**dump_script(), **brew_script(missing=True)}
+    use_runner(FakeRunner(tools=("brew",), scripts=scripts))
+    result = macsetup("brew", "diff")
+    assert result.code == 2
+    assert "proposed change" in result.flat
+    assert '+    "git",' in result.out
+    assert not host_file(sandbox).exists()
+
+
+def test_json_diff_shows_no_proposed_edit(sandbox, use_runner, macsetup):
+    scripts = {**dump_script(), **brew_script(missing=True)}
+    use_runner(FakeRunner(tools=("brew",), scripts=scripts))
+    result = macsetup("brew", "diff", "--json")
+    assert result.code == 2
+    assert "proposed change" not in result.out
+    assert '+    "git"' not in result.out
+
+
+def test_write_refuses_a_host_outside_hosts(sandbox, use_runner, macsetup):
+    scripts = {**dump_script(), ("hostname",): CommandResult(0, "..\n")}
+    use_runner(FakeRunner(tools=("brew",), scripts=scripts))
+    result = macsetup("brew", "diff", "--write")
+    assert result.code == 1
+    assert "invalid host name" in result.flat
+
+
+def test_installed_packages_sorts_kinds_and_drops_dependencies():
+    dump = (
+        '# c\ntap "a/b"\nbrew "git", args: ["HEAD"]\nbrew "libdep"\n'
+        'brew "azure/kubelogin/kubelogin", trusted: true\ncask "app"\nvscode "x"\n'
+    )
+    assert installed_packages(dump, {"git", "kubelogin"}) == {
+        "taps": ["a/b"],
+        "formulae": ["git", "azure/kubelogin/kubelogin"],
+        "casks": ["app"],
+    }
+
+
+def test_host_lists_keeps_removes_appends_and_skips_shared():
+    installed = {"formulae": ["keep", "new", "shared"], "casks": [], "taps": []}
+    shared = {"formulae": ["shared", "shared-gone"]}
+    host = {"formulae": ["gone", "keep"]}
+    assert host_lists(installed, shared, host) == {
+        "taps": [],
+        "formulae": ["keep", "new"],
+        "casks": [],
+    }
 
 
 def test_write_fails_when_brew_dump_fails(sandbox, use_runner, macsetup):
     use_runner(
         FakeRunner(
-            tools=("brew",), scripts={("brew", "bundle", "dump"): Result(1, "", "boom")}
+            tools=("brew",),
+            scripts={("brew", "bundle", "dump"): CommandResult(1, "", "boom")},
         )
     )
     result = macsetup("brew", "diff", "--write")
@@ -79,7 +180,9 @@ def test_write_fails_when_brew_dump_fails(sandbox, use_runner, macsetup):
 def test_write_fails_when_brew_list_fails(sandbox, use_runner, macsetup):
     scripts = {
         **dump_script(),
-        ("brew", "list", "--formula", "--installed-on-request"): Result(1, "", "nope"),
+        ("brew", "list", "--formula", "--installed-on-request"): CommandResult(
+            1, "", "nope"
+        ),
     }
     use_runner(FakeRunner(tools=("brew",), scripts=scripts))
     result = macsetup("brew", "diff", "--write")
@@ -93,6 +196,29 @@ def test_hides_a_healthy_result_by_default(sandbox, use_runner, macsetup):
     assert result.code == 0
     assert "no drift" not in result.out
     assert "1 ok, 0 warning, 0 drift, 0 error" in result.out
+
+
+def test_checks_against_the_generated_brewfile(sandbox, use_runner, macsetup):
+    runner = use_runner(FakeRunner(tools=("brew",), scripts=brew_script()))
+    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(
+        '[brew]\nformulae = ["git"]\n'
+    )
+    assert macsetup("brew", "diff").code == 0
+    brewfile = sandbox.rnf_home / "macsetup" / "Brewfile"
+    assert brewfile.read_text() == render_brewfile(Brew(formulae=["git"]))
+    checks = [c for c in runner.calls if c[:3] == ("brew", "bundle", "check")]
+    assert checks and f"--file={brewfile}" in checks[0]
+
+
+def test_an_invalid_host_config_is_an_error_and_runs_no_brew(
+    sandbox, use_runner, macsetup
+):
+    runner = use_runner(FakeRunner(tools=("brew",), scripts=brew_script()))
+    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text("[brew\n")
+    result = macsetup("brew", "diff")
+    assert result.code == 1
+    assert "macsetup.toml" in result.flat
+    assert not any(c[0] == "brew" for c in runner.calls)
 
 
 def test_all_includes_the_healthy_result(sandbox, use_runner, macsetup):
@@ -110,6 +236,14 @@ def test_exits_2_and_preserves_brew_detail_in_human_output(
     assert result.code == 2
     assert "missing package from Brewfile" in result.out
     assert "0 ok, 0 warning, 1 drift, 0 error" in result.out
+
+
+def test_brew_stderr_with_markup_prints_literally(sandbox, use_runner, macsetup):
+    scripts = brew_script()
+    scripts[("brew", "bundle", "check")] = CommandResult(1, "", "[red]boom[/red]")
+    use_runner(FakeRunner(tools=("brew",), scripts=scripts))
+    result = macsetup("brew", "diff")
+    assert "[red]boom[/red]" in result.flat
 
 
 def test_json_suppresses_brew_output(sandbox, use_runner, macsetup):
@@ -147,42 +281,24 @@ def test_a_missing_brew_is_drift(sandbox, macsetup):
     assert "packages from the Brewfile are missing" in result.flat
 
 
-# the awk file had no spec of its own; these pin the same rules
-
-
-def test_dedupe_regroups_under_headers_and_drops_dependency_formulae():
-    dump = 'tap "a/b"\nbrew "keep"\nbrew "dep"\ncask "app"\n'
-    assert (
-        dedupe_brewfile(dump, {"keep"})
-        == '## taps\ntap "a/b"\n\n## formulae\nbrew "keep"\n\n## casks\ncask "app"\n'
+def test_render_brewfile_writes_each_kind_in_order_under_its_header():
+    brew = Brew(taps=["a/b"], formulae=["git", "jq"], casks=["iterm2"])
+    assert render_brewfile(brew) == (
+        "# Generated by macsetup from macsetup.toml \u2014 do not edit\n"
+        '## taps\ntap "a/b"\n\n'
+        '## formulae\nbrew "git"\nbrew "jq"\n\n'
+        '## casks\ncask "iterm2"\n'
     )
 
 
-def test_dedupe_keeps_a_comment_with_its_line_and_drops_it_with_a_dropped_one():
-    dump = '# about keep\nbrew "keep"\n# about dep\nbrew "dep"\nbrew "keep2"\n'
-    assert (
-        dedupe_brewfile(dump, {"keep", "keep2"})
-        == '## formulae\n# about keep\nbrew "keep"\nbrew "keep2"\n'
+def test_render_brewfile_omits_an_empty_section():
+    assert render_brewfile(Brew(casks=["iterm2"])) == (
+        "# Generated by macsetup from macsetup.toml \u2014 do not edit\n"
+        '## casks\ncask "iterm2"\n'
     )
 
 
-def test_dedupe_matches_the_awk_on_blank_lines_and_unknown_kinds():
-    dump = 'brew "a"\n\nvscode "x"\n'
-    # verified against the awk: a blank line is its own group, so two blank lines come out
-    assert dedupe_brewfile(dump, {"a"}) == '## formulae\nbrew "a"\n\n\nvscode "x"\n'
-
-
-@pytest.mark.parametrize("host", ["..", "../..", "../../etc", ""])
-def test_brewfile_path_refuses_a_host_outside_hosts(tmp_path, host):
-    layout = Layout(user_home=tmp_path, rnf_home=tmp_path / ".rn-forge")
-    with pytest.raises(AppException):
-        brewfile_path(layout, host)
-
-
-def test_dedupe_keeps_a_requested_formula_from_a_third_party_tap():
-    # `brew list` names a tap formula by its short name; the dump gives the full one
-    dump = 'tap "azure/kubelogin"\nbrew "azure/kubelogin/kubelogin", trusted: true\n'
-    assert dedupe_brewfile(dump, {"kubelogin"}) == (
-        '## taps\ntap "azure/kubelogin"\n\n'
-        '## formulae\nbrew "azure/kubelogin/kubelogin", trusted: true\n'
+def test_render_brewfile_of_an_empty_config_is_the_header_line_alone():
+    assert render_brewfile(Brew()) == (
+        "# Generated by macsetup from macsetup.toml \u2014 do not edit\n"
     )

@@ -34,20 +34,21 @@ are in [README.md](README.md). This file holds what an agent needs beyond that.
 
 These look like bugs or gaps but are decisions. Don't "fix" them without asking.
 
-- `system doctor` is presence-only: it checks that `uv`, nvm and SDKMAN exist
-  rather than diffing installed runtime versions against the configured ones.
+- `system doctor` is presence-only: it checks `uv` always, and nvm and SDKMAN
+  only for the runtimes the host enables, rather than diffing installed
+  runtime versions against the configured ones.
 - `system sync` skips rather than aborts: a runtime version with no match, or
   one that fails to install, is logged and skipped, and the command exits 1 at
-  the end if anything was skipped. There is no hard-coded fallback pin; at
-  least one of the shared or host `<runtime>-versions` files must exist per
-  runtime.
+  the end if anything was skipped. There is no hard-coded fallback pin. A
+  runtime the host does not enable is skipped without failing; an enabled
+  runtime with no versions fails.
 - `profile sync` patches `.zshrc` before its `source $ZSH/oh-my-zsh.sh` line,
   because `plugins=()` must be set before oh-my-zsh reads it. Both `.zprofile`
   and `.zshrc` get their own copy of the block, since non-login shells source
   only `.zshrc`.
-- `sync` runs `config pull` first, so a freshly pulled Brewfile or version pins
-  apply before the rest. If the config checkout was absent it bootstraps it
-  and stops without applying.
+- `sync` runs `config pull` first, so a freshly pulled `macsetup.toml` applies
+  before the rest. If the config checkout was absent it bootstraps it and
+  stops without applying.
 - The relay patches are the single source of truth: `brew relay` resets Homebrew
   to clean and re-applies them every time. Valid patches need real context
   lines from Homebrew's current sources, which is what `brew relay --regen`

@@ -18,7 +18,7 @@
     },
     ".github/dependabot.yml": {
       "begin_marker": null,
-      "content_hash": "ac6d0a0b200b2b8e98d14b9250ce7813e37668aefef35ed98478e44439cc05b9",
+      "content_hash": "ac937f6ab675ad176478b488ee1c7ebe10890d5363a0fc1f2c282d638a3e5e9e",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -26,7 +26,7 @@
     },
     ".github/workflows/_docs.yml": {
       "begin_marker": null,
-      "content_hash": "a1bea9bba4cb6f25c688f41c4943010457745d0320c81df7b047276d4905c0f3",
+      "content_hash": "880ab7c84f479d923a303511f650d7e40eee1c22ac168cbe9506ca26dfcb8704",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -106,7 +106,7 @@
     },
     ".rn-forge/kiln/standard.md": {
       "begin_marker": null,
-      "content_hash": "5cf7277ff6f394350d3f3e397ba073a3dd577732f0b919baf1e75cf5d16ac0be",
+      "content_hash": "54b79f951382464adf140736cc0be900866f1e5b379c79199b69e2ece25ad4af",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -138,7 +138,7 @@
     },
     "Taskfile.yml": {
       "begin_marker": null,
-      "content_hash": "8dacadc17cb2046d24198f774b72f345b567047a0b31f12df1bc88947f54aca1",
+      "content_hash": "fd5257a04d27a920599511092af3b5423e4466303d58099972b5bf4d4ba58fde",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -312,6 +312,22 @@
       "kind": "seeded",
       "path": "docs/runbooks/recovering-from-drift.md"
     },
+    "docs/runbooks/releasing-repo.md": {
+      "begin_marker": null,
+      "content_hash": null,
+      "end_marker": null,
+      "key_paths": null,
+      "kind": "seeded",
+      "path": "docs/runbooks/releasing-repo.md"
+    },
+    "docs/runbooks/releasing.md": {
+      "begin_marker": null,
+      "content_hash": "cf27a40bafad1efe9ad67c0854e183d0fadd32f34a6a21bff8fb3ff0d491f62d",
+      "end_marker": null,
+      "key_paths": null,
+      "kind": "managed",
+      "path": "docs/runbooks/releasing.md"
+    },
     "docs/specs/_structure.md": {
       "begin_marker": null,
       "content_hash": "563d7f53ba0028f002bcdd7f46bbaaea959827ac8fcc074f852f978bf3f42036",
@@ -354,7 +370,7 @@
     },
     "mkdocs.yml": {
       "begin_marker": null,
-      "content_hash": "ac4b2eb94eddf910d0d67cd083aa41a1b051d6b2a3f1e8327325c380729d72b5",
+      "content_hash": "4155433609991b15e5f59049612e15acc63f26ce70cdd40223e2462f87b65d05",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -386,7 +402,7 @@
     },
     "tasks/docs.yml": {
       "begin_marker": null,
-      "content_hash": "8668f40c58447f7ab284329dac19d0c76f1f1d365b5c06215a52b45cc318035c",
+      "content_hash": "b58ead87d4269591136818b25e4af82933dba80f3301a07c3d38b1753b59b063",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -394,7 +410,7 @@
     },
     "tasks/kiln.yml": {
       "begin_marker": null,
-      "content_hash": "0bcba660fb40a81139b1c912b8d44d9e618cba1da2e0cfc9dca30a64df10cebd",
+      "content_hash": "8cacf53b392e5f610d70ef1167b968df5216677061da07e40a17e175e2a4a35d",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -402,7 +418,7 @@
     },
     "tasks/python.yml": {
       "begin_marker": null,
-      "content_hash": "0500ae67235b0b601675f5337584a54768bac1f14a4d4d5d504cba144cefde59",
+      "content_hash": "3fe9bdde98830a934365de12f30c0dd3c71b2034ac2b2d92809f821c968601f0",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -434,11 +450,15 @@
     }
   },
   "metadata": {
-    "config_hash": "43401abe542e8b79582dbe45b1e51bf0b015afe71a804b6b9c31dc159201c7ed",
+    "config_hash": "c25dcee304851082409742e5d2478ce7239b8568202eba1c7ddfb7a77e333f5a",
     "config_provenance": {
       "archetype.python-tool.module": {
         "layer": "flags",
         "value": "rn_forge.macsetup"
+      },
+      "archetype.python-tool.packages": {
+        "layer": "repo",
+        "value": []
       },
       "ci.doctor_full": {
         "layer": "defaults",
@@ -461,6 +481,10 @@
       "ci.provider": {
         "layer": "defaults",
         "value": "github"
+      },
+      "ci.release": {
+        "layer": "repo",
+        "value": "tag-exists"
       },
       "ci.sonar": {
         "layer": "defaults",
@@ -528,11 +552,15 @@
       },
       "kiln.ref": {
         "layer": "repo",
-        "value": "c0742db49889dfb3b4ba8cfd5207158720e760ff"
+        "value": "b1cb7bc213af96cce81da496308b15502014aa54"
       },
       "kiln.track": {
         "layer": "flags",
         "value": "feature/v1"
+      },
+      "lifecycle.namespace": {
+        "layer": "repo",
+        "value": "self"
       },
       "lifecycle.product": {
         "layer": "flags",
@@ -563,16 +591,7 @@
         "value": []
       }
     },
-    "kiln_version": "0.1.0",
-    "scaffolded": [
-      ".python-version",
-      "CLAUDE.md",
-      "README.md",
-      "pyproject.toml",
-      "src/rn_forge/macsetup/__init__.py",
-      "src/rn_forge/macsetup/py.typed",
-      "tests/test_package.py"
-    ]
+    "kiln_version": "0.1.0"
   },
   "schema_version": "1"
 }

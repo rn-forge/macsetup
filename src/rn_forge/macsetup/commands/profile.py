@@ -16,7 +16,7 @@ __all__ = ["check", "profile_app", "sync"]
 def check(all: bool = False, json: JsonOption = False) -> None:
     """Read-only report: does the installed profile match what `profile sync` would render?
 
-    Exit 0 when current (or the host has no profile), 2 on drift.
+    Exit 0 when current (or the host has no directory), 2 on drift.
     """
     output.use_json(json)
     run = wiring.runner()
@@ -28,7 +28,7 @@ def check(all: bool = False, json: JsonOption = False) -> None:
 def sync() -> None:
     """Render the profile, patch `.zprofile` and `.zshrc`, and install the theme and keybindings.
 
-    Exit 1 when the host has no profile or Brewfile in macsetup-config.
+    Exit 1 when the host has no directory in macsetup-config.
     """
     run = wiring.runner()
     profile_sync(wiring.layout(), wiring.host(run))

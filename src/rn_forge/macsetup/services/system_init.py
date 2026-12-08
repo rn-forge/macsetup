@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import shutil
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path
 
+from rn_forge.commons import CommandRunner
 from rn_forge.commons.exceptions import AppException
+from rn_forge.commons.fs.paths import PathUtils
 from rn_forge.commons.runtime.console import console
 
 from rn_forge.macsetup.domain.layout import Layout
-from rn_forge.macsetup.domain.runner import Runner
 from rn_forge.macsetup.services.system_sync import shell_args
 
 __all__ = ["system_init"]
@@ -32,13 +32,13 @@ _PLUGINS = (
 )
 
 
-def _pipeline(runner: Runner, script: str, what: str) -> None:
+def _pipeline(runner: CommandRunner, script: str, what: str) -> None:
     """Run a download-and-run *script* under bash with `pipefail`."""
     if runner.stream(["/bin/bash", "-c", f"set -o pipefail; {script}"]) != 0:
         raise AppException("{} installation failed", what)
 
 
-def _prefix(env: Mapping[str, str], runner: Runner) -> str:
+def _prefix(env: Mapping[str, str], runner: CommandRunner) -> str:
     """The Homebrew prefix: `$HOMEBREW_PREFIX`, else `brew --prefix`."""
     if env.get("HOMEBREW_PREFIX"):
         return env["HOMEBREW_PREFIX"]
@@ -48,7 +48,9 @@ def _prefix(env: Mapping[str, str], runner: Runner) -> str:
     raise AppException("cannot find Homebrew — install it before 'system init'")
 
 
-def _shkit(layout: Layout, env: Mapping[str, str], runner: Runner, force: bool) -> None:
+def _shkit(
+    layout: Layout, env: Mapping[str, str], runner: CommandRunner, force: bool
+) -> None:
     console.info("Setting up shkit ...")
     if (layout.rnf_home / "shkit" / "current" / "shkit.sh").is_file() and not force:
         console.warning("shkit available, skipping ...")
@@ -71,7 +73,7 @@ def _shkit(layout: Layout, env: Mapping[str, str], runner: Runner, force: bool) 
 
 
 def _ohmyzsh(
-    layout: Layout, env: Mapping[str, str], runner: Runner, force: bool
+    layout: Layout, env: Mapping[str, str], runner: CommandRunner, force: bool
 ) -> None:
     console.info("Setting up ohmyzsh ...")
     home = layout.user_home / ".oh-my-zsh"
@@ -80,7 +82,7 @@ def _ohmyzsh(
     else:
         if home.is_dir():
             console.warning("Removing existing oh-my-zsh for reinstallation ...")
-            shutil.rmtree(home)
+            PathUtils.delete(home)
         else:
             console.info("Installing ohmyzsh ...")
         _pipeline(
@@ -101,7 +103,7 @@ def _ohmyzsh(
     console.info("run 'macsetup profile sync' to setup zsh environment")
 
 
-def _nvm(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
+def _nvm(layout: Layout, bash: str, runner: CommandRunner, force: bool) -> None:
     console.info("Setting up nvm ...")
     home = layout.user_home / ".nvm"
     init = home / "nvm.sh"
@@ -111,7 +113,7 @@ def _nvm(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
             console.warning("`nvm {}` available, skipping ...", version.stdout.strip())
             return
         console.warning("Removing existing nvm for reinstallation ...")
-        shutil.rmtree(home)
+        PathUtils.delete(home)
     else:
         console.info("Installing nvm ...")
     _pipeline(runner, f"curl -o- {_NVM_URL} | PROFILE=/dev/null {bash}", "nvm")
@@ -119,12 +121,12 @@ def _nvm(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
     console.success("`nvm {}` setup complete ...", version.stdout.strip())
 
 
-def _sdkman_version(runner: Runner, init: Path) -> str:
+def _sdkman_version(runner: CommandRunner, init: Path) -> str:
     lines = runner.run(shell_args(init, ["sdk", "version"])).stdout.splitlines()
     return ";".join(" ".join(line.split()[:2]) for line in lines[2:4])
 
 
-def _sdkman(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
+def _sdkman(layout: Layout, bash: str, runner: CommandRunner, force: bool) -> None:
     console.info("Setting up sdkman ...")
     home = layout.user_home / ".sdkman"
     init = home / "bin" / "sdkman-init.sh"
@@ -136,7 +138,7 @@ def _sdkman(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
             )
             return
         console.warning("Removing existing SDKMAN installation ...")
-        shutil.rmtree(home)
+        PathUtils.delete(home)
     else:
         console.info("Installing SDKMAN ...")
     _pipeline(runner, f'curl -s "{_SDKMAN_URL}" | {bash}', "SDKMAN")
@@ -144,7 +146,12 @@ def _sdkman(layout: Layout, bash: str, runner: Runner, force: bool) -> None:
 
 
 def system_init(
-    layout: Layout, env: Mapping[str, str], runner: Runner, *, force: bool
+    layout: Layout,
+    env: Mapping[str, str],
+    runner: CommandRunner,
+    *,
+    force: bool,
+    enabled: Collection[str],
 ) -> None:
     """Install shkit, oh-my-zsh (with plugins), nvm and SDKMAN, skipping any already present.
 
@@ -157,6 +164,7 @@ def system_init(
             `RNF_SHKIT_INSTALL_BUNDLE`).
         runner: Runs the installers.
         force: Reinstall components even when present.
+        enabled: The runtimes the host enables; nvm needs `node`, SDKMAN `java`.
 
     Raises:
         AppException: An installer failed, or Homebrew cannot be found.
@@ -166,5 +174,11 @@ def system_init(
     if runner.stream(["brew", "install", "bash"]) != 0:
         raise AppException("brew install bash failed")
     bash = f"{_prefix(env, runner)}/bin/bash"
-    _nvm(layout, bash, runner, force)
-    _sdkman(layout, bash, runner, force)
+    if "node" in enabled:
+        _nvm(layout, bash, runner, force)
+    else:
+        console.info("node not enabled for this host — skipping nvm")
+    if "java" in enabled:
+        _sdkman(layout, bash, runner, force)
+    else:
+        console.info("java not enabled for this host — skipping SDKMAN")

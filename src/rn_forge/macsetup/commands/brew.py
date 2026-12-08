@@ -2,55 +2,93 @@
 
 from __future__ import annotations
 
+import difflib
 from contextlib import ExitStack
 from importlib.resources import as_file
 from pathlib import Path
 
-from rich.markup import escape
 from rn_forge.cli import CliApp, ExitCode
+from rn_forge.commons import CommandResult, CommandRunner
+from rn_forge.commons.exceptions import AppException
 from rn_forge.commons.runtime.console import OutputMode, console
 
 from rn_forge.macsetup import assets
 from rn_forge.macsetup.commands import output, wiring
 from rn_forge.macsetup.commands.output import JsonOption
-from rn_forge.macsetup.domain.runner import Result
+from rn_forge.macsetup.domain.host_config import HostConfigError
+from rn_forge.macsetup.domain.layout import Layout
+from rn_forge.macsetup.domain.report import Status
 from rn_forge.macsetup.services import brew_relay
-from rn_forge.macsetup.services.brew_diff import brew_diff, write_brewfile
+from rn_forge.macsetup.services.brew_diff import (
+    brew_diff,
+    plan_host_brew,
+    write_host_brew,
+)
 from rn_forge.macsetup.services.brew_sync import brew_sync
 
 __all__ = ["brew_app", "diff", "relay", "sync"]
 
 
-def show_stderr(result: Result) -> None:
+def show_stderr(result: CommandResult) -> None:
     """Print brew's own complaint, which it writes to stderr."""
     if result.stderr.strip():
-        console.warning("{}", escape(result.stderr.rstrip("\n")))
+        console.warning("{}", console.escape(result.stderr.rstrip("\n")))
 
 
-def show_all(result: Result) -> None:
+def show_all(result: CommandResult) -> None:
     """Print brew's own output for the check, as the shell version let it through."""
     if result.stdout.strip():
         output.say(result.stdout.rstrip("\n"))
     show_stderr(result)
 
 
-def diff(all: bool = False, write: bool = False, json: JsonOption = False) -> None:
-    """Report drift between installed Homebrew packages and the host Brewfile.
+def show_proposed_edit(layout: Layout, host: str, run: CommandRunner) -> None:
+    """Show the `--write` edit as a diff; a failure to plan it is a warning."""
+    try:
+        edit = plan_host_brew(layout, host, run)
+    except (AppException, HostConfigError) as error:
+        console.warning("{}", console.escape(error.message))
+        return
+    label = str(edit.path)
+    text = "".join(
+        difflib.unified_diff(
+            edit.before.splitlines(keepends=True),
+            edit.after.splitlines(keepends=True),
+            fromfile=label,
+            tofile=label,
+        )
+    )
+    if text:
+        console.diff(text, title="proposed change — run 'macsetup brew diff --write'")
 
-    `--write` instead rewrites the host Brewfile in the config checkout from the
-    installed packages. Exit 0 when there is no drift, 2 on drift, 1 on error.
+
+def diff(all: bool = False, write: bool = False, json: JsonOption = False) -> None:
+    """Report drift between installed Homebrew packages and the Brewfile generated from config.
+
+    `--write` instead updates the `[brew]` lists of the host's `macsetup.toml` in
+    the config checkout from the installed packages; without it, drift also shows
+    that edit as a diff. Exit 0 when there is no drift, 2 on drift, 1 on error.
     """
     output.use_json(json)
     run = wiring.runner()
     layout = wiring.layout()
     host = wiring.host(run)
     if write:
-        target = write_brewfile(layout, host, run)
-        console.success("Brewfile updated at {}", escape(str(target)))
+        edit = plan_host_brew(layout, host, run)
+        if edit.before == edit.after:
+            console.info(
+                "{} already matches the installed packages",
+                console.escape(str(edit.path)),
+            )
+        else:
+            write_host_brew(edit)
+            console.success("updated {}", console.escape(str(edit.path)))
         return
     human = console.mode is not OutputMode.JSON
     report = brew_diff(layout, host, run, show_output=show_all if human else None)
     output.render(report, show_ok=all)
+    if human and report.count(Status.DRIFT):
+        show_proposed_edit(layout, host, run)
     output.finish(report)
 
 
@@ -60,7 +98,7 @@ brew_app.command(name="diff")(diff)
 
 
 def sync() -> None:
-    """Install, then clean up, Homebrew packages against the host Brewfile."""
+    """Install, then clean up, Homebrew packages against the Brewfile generated from config."""
     run = wiring.runner()
     layout = wiring.layout()
     host = wiring.host(run)

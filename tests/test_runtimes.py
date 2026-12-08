@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from rn_forge.macsetup.domain.runtimes import merge_versions, resolve_temurin
+from rn_forge.macsetup.domain.host_config import HostConfig
+from rn_forge.macsetup.domain.runtimes import enabled_versions, resolve_temurin
 
 LISTING = """\
  Vendor        | Use | Version      | Dist    | Status     | Identifier
@@ -15,16 +16,30 @@ LISTING = """\
 """
 
 
-def test_merge_strips_comments_blanks_and_duplicates_in_order() -> None:
-    assert merge_versions("21 # lts\n\n17\n", "17\n11\n") == ["21", "17", "11"]
+def test_nothing_enabled_is_empty_even_with_versions_pinned() -> None:
+    config = HostConfig.from_dict({"runtimes": {"python": {"versions": ["3.13"]}}})
+    assert enabled_versions(config) == {}
 
 
-def test_merge_with_no_files_is_empty() -> None:
-    assert merge_versions(None, None) == []
+def test_enabled_runtimes_come_in_runtimes_order() -> None:
+    config = HostConfig.from_dict(
+        {
+            "runtimes": {
+                "enabled": ["java", "python"],
+                "python": {"versions": ["3.13"]},
+                "java": {"versions": ["21"]},
+                "node": {"versions": ["lts"]},
+            }
+        }
+    )
+    result = enabled_versions(config)
+    assert list(result) == ["python", "java"]
+    assert result == {"python": ["3.13"], "java": ["21"]}
 
 
-def test_merge_host_only() -> None:
-    assert merge_versions(None, "  3.12 \n# note\n3.13\n") == ["3.12", "3.13"]
+def test_enabled_runtime_without_versions_is_present_and_empty() -> None:
+    config = HostConfig.from_dict({"runtimes": {"enabled": ["node"]}})
+    assert enabled_versions(config) == {"node": []}
 
 
 def test_resolve_takes_an_exact_tem_identifier_as_is() -> None:

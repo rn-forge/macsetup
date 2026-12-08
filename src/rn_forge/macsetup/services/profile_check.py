@@ -6,8 +6,10 @@ from pathlib import Path
 
 from rn_forge.commons.exceptions import AppException
 
+from rn_forge.macsetup.domain.host_config import HostConfig, HostConfigError
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Report, Status
+from rn_forge.macsetup.services.host_config import load_host_config
 
 __all__ = ["profile_check", "render_profile"]
 
@@ -17,24 +19,40 @@ _SYNC = "run 'macsetup profile sync'"
 
 
 def render_profile(layout: Layout, host: str) -> bytes:
-    """Render the shared profile, aliases and host profile into one `profile.zsh`.
+    """Render `macsetup.toml`'s env and plugins, the shared profile, aliases and host profile.
 
-    The host profile comes last so that it wins.
+    The `[env]` exports and the `plugins=(...)` line come first, then the raw
+    shared profile and aliases; the host profile, when present, comes last so
+    that it wins.
 
     Raises:
-        AppException: A source file is missing.
+        AppException: A required source file is missing.
+        HostConfigError: A `macsetup.toml` is invalid.
     """
     config = layout.config_home
-    return b"".join(
-        (
-            "#################### macsetup profile — rendered by profile/sync.sh, DO NOT EDIT\n".encode(),
-            _read(config / "shared" / _PROFILE_FILE),
-            b"\n#################### aliases\n",
-            _read(config / "shared" / "aliases.zsh"),
-            f"\n#################### host overrides: {host}\n".encode(),
-            _read(config / "hosts" / host / _PROFILE_FILE),
-        )
-    )
+    host_profile = config / "hosts" / host / _PROFILE_FILE
+    parts = [
+        "#################### macsetup profile — rendered by profile/sync.sh, DO NOT EDIT\n".encode(),
+        _render_toml(load_host_config(layout, host)),
+        _read(config / "shared" / _PROFILE_FILE),
+        b"\n#################### aliases\n",
+        _read(config / "shared" / "aliases.zsh"),
+    ]
+    if host_profile.is_file():
+        parts.append(f"\n#################### host overrides: {host}\n".encode())
+        parts.append(_read(host_profile))
+    return b"".join(parts)
+
+
+def _render_toml(config: HostConfig) -> bytes:
+    plugins = config.profile.omz_plugins
+    if not config.env and not plugins:
+        return b""
+    lines = ["#################### macsetup.toml"]
+    lines.extend(f'export {name}="{value}"' for name, value in config.env.items())
+    if plugins:
+        lines.append(f"plugins=({' '.join(plugins)})")
+    return ("\n".join(lines) + "\n").encode()
 
 
 def _read(path: Path) -> bytes:
@@ -53,15 +71,14 @@ def _patched(layout: Layout, rc: Path) -> bool:
 
 
 def profile_check(layout: Layout, host: str) -> Report:
-    """Check the host profile exists, the rendered profile is fresh and both rc files are patched."""
+    """Check the host directory exists, the rendered profile is fresh and both rc files are patched."""
     report = Report(PROFILE)
-    host_profile = layout.config_home / "hosts" / host / _PROFILE_FILE
-    if not host_profile.is_file():
+    if not (layout.config_home / "hosts" / host).is_dir():
         report.add(
             Status.WARNING,
             PROFILE,
             "host-profile",
-            f"no profile for host '{host}' — create hosts/{host}/ in macsetup-config",
+            f"no config for host '{host}' — create hosts/{host}/ in macsetup-config",
         )
         return report
 
@@ -73,17 +90,26 @@ def profile_check(layout: Layout, host: str) -> Report:
             "rendered-profile",
             f"no rendered profile at {rendered} — {_SYNC}",
         )
-    elif rendered.read_bytes() != render_profile(layout, host):
-        report.add(
-            Status.DRIFT,
-            PROFILE,
-            "rendered-profile",
-            f"rendered profile.zsh is stale — {_SYNC}",
-        )
     else:
-        report.add(
-            Status.OK, PROFILE, "rendered-profile", "rendered profile.zsh is up to date"
-        )
+        try:
+            fresh = rendered.read_bytes() == render_profile(layout, host)
+        except HostConfigError as error:
+            report.add(Status.ERROR, PROFILE, "host-config", error.message)
+        else:
+            if fresh:
+                report.add(
+                    Status.OK,
+                    PROFILE,
+                    "rendered-profile",
+                    "rendered profile.zsh is up to date",
+                )
+            else:
+                report.add(
+                    Status.DRIFT,
+                    PROFILE,
+                    "rendered-profile",
+                    f"rendered profile.zsh is stale — {_SYNC}",
+                )
 
     for name, check in ((".zprofile", "zprofile"), (".zshrc", "zshrc")):
         if _patched(layout, layout.user_home / name):

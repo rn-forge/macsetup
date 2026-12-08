@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
+from rn_forge.commons import CommandResult, CommandRunner
 from rn_forge.commons.exceptions import AppException
 
 from rn_forge.macsetup.domain.layout import CONFIG_BRANCH, Layout
-from rn_forge.macsetup.domain.runner import Result, Runner
 
 __all__ = ["ConfigStatus", "config_status", "require_config_checkout"]
 
 
-def require_config_checkout(layout: Layout, runner: Runner) -> None:
+def require_config_checkout(layout: Layout, runner: CommandRunner) -> None:
     """Verify the config checkout exists and is on `main`.
 
     Raises:
@@ -34,13 +34,13 @@ def require_config_checkout(layout: Layout, runner: Runner) -> None:
 class ConfigStatus:
     """Builds the report as a list of `(kind, text)` lines, where kind is `text`, `success` or `notice`."""
 
-    def __init__(self, layout: Layout, runner: Runner) -> None:
+    def __init__(self, layout: Layout, runner: CommandRunner) -> None:
         """Bind the checkout to inspect."""
         self._config = layout.config_home
         self._runner = runner
         self.lines: list[tuple[str, str]] = []
 
-    def _git(self, *args: str) -> Result:
+    def _git(self, *args: str) -> CommandResult:
         return self._runner.run(["git", "-C", str(self._config), "--no-pager", *args])
 
     def _text(self, text: str) -> None:
@@ -116,7 +116,7 @@ class ConfigStatus:
         )
 
 
-def config_status(layout: Layout, runner: Runner) -> list[tuple[str, str]]:
+def config_status(layout: Layout, runner: CommandRunner) -> list[tuple[str, str]]:
     """Report the config checkout's branch, revision, remote comparison and local diff.
 
     Raises:

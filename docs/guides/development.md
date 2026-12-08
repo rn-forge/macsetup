@@ -37,12 +37,12 @@ Homebrew Remote Relay patches, packaged under `assets/` and read through
 
 Commands follow one pattern: a Typer function in `commands/` over a service in
 `services/` that takes a `Layout` (paths resolved from `$HOME`/`$RNF_HOME`) and
-a `Runner`, the one seam for `git`, `brew`, `hostname` and `uv`
-(`domain/runner.py`; the real one is `adapters/process.py`). Tests replace the
-runner with `FakeRunner` from `tests/support.py`, which scripts everything but
-`git`, and an autouse fixture in `tests/conftest.py` points `HOME` and
-`RNF_HOME` into `tmp_path`. Run them with
-`RNF_HOME=/nonexistent-guard task validate`.
+a `CommandRunner`, the one seam for `git`, `brew`, `hostname` and `uv`
+(`rn_forge.commons`; the real one is its `SubprocessRunner`). Tests replace the
+runner with `FakeRunner` from `tests/support.py`, built on
+`rn_forge.commons.testing.FakeRunner`, which scripts everything but `git`, and
+an autouse fixture in `tests/conftest.py` points `HOME` and `RNF_HOME` into
+`tmp_path`. Run them with `RNF_HOME=/nonexistent-guard task validate`.
 
 `system init` and `system sync` have no tests by convention: they drive real
 Homebrew, shkit, oh-my-zsh, uv, nvm and SDKMAN installers without a mockable

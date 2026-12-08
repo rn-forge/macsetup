@@ -2,12 +2,12 @@
 
 import json
 
-from support import FakeRunner, brew_script
-
-from rn_forge.macsetup.domain.runner import Result
+from rn_forge.commons import CommandResult
+from support import FakeRunner, brew_script, write_host_config
 
 
 def sweep(sandbox, use_runner, **brew):
+    write_host_config(sandbox, '[runtimes]\nenabled = ["node", "java"]\n')
     sandbox.install_layout()
     use_runner(
         FakeRunner(
@@ -35,6 +35,7 @@ def test_json_emits_only_aggregated_records(sandbox, use_runner, macsetup):
     assert result.code == 2
     payload = json.loads(result.out)
     assert {f["details"]["group"] for f in payload["findings"]} == {
+        "config",
         "system",
         "profile",
         "brew",
@@ -63,9 +64,22 @@ def test_a_broken_layout_makes_the_sweep_exit_1(sandbox, use_runner, macsetup):
     use_runner(
         FakeRunner(
             tools=("brew",),
-            scripts={**brew_script(), ("hostname",): Result(0, "Testhost.local\n")},
+            scripts={
+                **brew_script(),
+                ("hostname",): CommandResult(0, "Testhost.local\n"),
+            },
         )
     )
     result = macsetup("doctor")
     assert result.code == 1
     assert "no rendered profile at" in result.flat
+
+
+def test_an_invalid_config_renders_a_report_and_exits_1(sandbox, use_runner, macsetup):
+    sweep(sandbox, use_runner)
+    write_host_config(sandbox, "bogus = 1\n")
+    result = macsetup("doctor")
+    assert result.code == 1
+    assert "macsetup.toml" in result.flat
+    assert "bogus" in result.flat
+    assert " ok, " in result.out

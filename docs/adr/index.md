@@ -1,5 +1,7 @@
 # Decisions
 
+- [ADR-0001 — Host configuration is one TOML file per level](ADR-0001.md)
+
 <!-- BEGIN rn-forge kiln -->
 
 ## kiln's architecture baseline

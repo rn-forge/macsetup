@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 
+from rn_forge.commons import CommandResult, CommandRunner
 from rn_forge.commons.exceptions import AppException
 
 from rn_forge.macsetup.domain.layout import CONFIG_BRANCH, Layout
-from rn_forge.macsetup.domain.runner import Result, Runner
 from rn_forge.macsetup.services.config_status import require_config_checkout
 
 __all__ = [
@@ -33,11 +33,11 @@ def config_repo_url(env: Mapping[str, str]) -> str:
     )
 
 
-def _git(layout: Layout, runner: Runner, *args: str) -> Result:
+def _git(layout: Layout, runner: CommandRunner, *args: str) -> CommandResult:
     return runner.run(["git", "-C", str(layout.config_home), "--no-pager", *args])
 
 
-def _checked(layout: Layout, runner: Runner, *args: str) -> str:
+def _checked(layout: Layout, runner: CommandRunner, *args: str) -> str:
     result = _git(layout, runner, *args)
     if not result.ok:
         raise AppException(
@@ -49,16 +49,16 @@ def _checked(layout: Layout, runner: Runner, *args: str) -> str:
     return result.stdout
 
 
-def _short_head(layout: Layout, runner: Runner) -> str:
+def _short_head(layout: Layout, runner: CommandRunner) -> str:
     return _checked(layout, runner, "rev-parse", "--short", "HEAD").strip()
 
 
-def _dirty(layout: Layout, runner: Runner) -> bool:
+def _dirty(layout: Layout, runner: CommandRunner) -> bool:
     return bool(_checked(layout, runner, "status", "--porcelain").strip())
 
 
 def ensure_config_checkout(
-    layout: Layout, runner: Runner, url: str, notify: Notify
+    layout: Layout, runner: CommandRunner, url: str, notify: Notify
 ) -> None:
     """Clone the config checkout when it is absent, then validate it.
 
@@ -94,7 +94,9 @@ def ensure_config_checkout(
     require_config_checkout(layout, runner)
 
 
-def update_config_checkout(layout: Layout, runner: Runner, notify: Notify) -> None:
+def update_config_checkout(
+    layout: Layout, runner: CommandRunner, notify: Notify
+) -> None:
     """Fast-forward the checkout onto `origin/main`, carrying uncommitted changes on a stash.
 
     Only genuine divergence (local commits absent from the remote) is refused.
@@ -147,7 +149,9 @@ def update_config_checkout(layout: Layout, runner: Runner, notify: Notify) -> No
         )
 
 
-def config_pull(layout: Layout, runner: Runner, url: str, notify: Notify) -> None:
+def config_pull(
+    layout: Layout, runner: CommandRunner, url: str, notify: Notify
+) -> None:
     """Clone or fast-forward the config checkout, keeping local changes.
 
     Raises:
@@ -164,7 +168,9 @@ def config_pull(layout: Layout, runner: Runner, url: str, notify: Notify) -> Non
         )
 
 
-def config_push(layout: Layout, runner: Runner, message: str, notify: Notify) -> None:
+def config_push(
+    layout: Layout, runner: CommandRunner, message: str, notify: Notify
+) -> None:
     """Fast-forward onto `origin/main`, then commit every local change and publish it.
 
     Args:
@@ -186,7 +192,9 @@ def config_push(layout: Layout, runner: Runner, message: str, notify: Notify) ->
     notify("success", f"macsetup config published ({_short_head(layout, runner)})")
 
 
-def config_reset(layout: Layout, runner: Runner, force: bool, notify: Notify) -> None:
+def config_reset(
+    layout: Layout, runner: CommandRunner, force: bool, notify: Notify
+) -> None:
     """Hard-reset the checkout to `origin/main`, discarding local changes when *force*.
 
     Args:

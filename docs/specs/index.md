@@ -11,13 +11,20 @@ sections below are derived from the epic, feature and release pages by
 
 | Release | Status | Features |
 | -- | -- | -- |
+| [Release 4 — Host configuration in TOML](../releases/release-4/index.md) | planned | 1 Active · 5 Closed |
 | [Release 3 — The command is macsetup](../releases/release-3/index.md) | shipped (2026-12-03) | 1 Closed |
 | [Release 2 — shkit on every host](../releases/release-2/index.md) | shipped (2026-12-03) | 1 Closed |
 | [Release 1 — Python rnfmac](../releases/release-1/index.md) | shipped (2026-12-02) | 5 Closed |
 
 ## Backlog
 
-Every feature is on a release or Removed.
+Features with no Iteration, by State and epic.
+
+### Deferred
+
+| Epic | Features | Entry criteria |
+| -- | -- | -- |
+| [E4 — Host configuration in TOML](epics/E4-host-toml/index.md) | [F4.7](epics/E4-host-toml/F4.7-cli-context.md) | Per feature; see the epic. |
 
 <!-- END derived board -->
 
