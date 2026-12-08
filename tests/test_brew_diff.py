@@ -55,8 +55,8 @@ def test_write_fails_when_the_checkout_is_missing(sandbox, use_runner, macsetup)
 
 HOST_TOML = (
     "# my laptop\n"
+    'include = ["base"]\n'
     "[brew]\n"
-    'exclude = ["old"]\n'
     "formulae = [\n"
     '    "gone",\n'
     '    "shellcheck",  # linter\n'
@@ -73,7 +73,8 @@ def test_write_edits_the_host_lists_in_place_keeping_comments(
 ):
     use_runner(FakeRunner(tools=("brew",), scripts=dump_script()))
     (sandbox.config / "shared" / "macsetup.toml").write_text(
-        '[brew]\nformulae = ["git"]\n'
+        '[presets.base.brew]\nformulae = ["git"]\n'
+        '[presets.other.brew]\nformulae = ["shellcheck"]\n'
     )
     host_file(sandbox).write_text(HOST_TOML)
     result = macsetup("brew", "diff", "--write")
@@ -85,8 +86,23 @@ def test_write_edits_the_host_lists_in_place_keeping_comments(
     assert "gone" not in text
     assert "git" not in text
     assert "libdep" not in text
-    assert 'exclude = ["old"]' in text
+    assert 'include = ["base"]' in text
     assert not (sandbox.config / "hosts" / "testhost" / "Brewfile.new").exists()
+
+
+def test_write_copies_what_only_a_non_included_preset_lists(
+    sandbox, use_runner, macsetup
+):
+    use_runner(FakeRunner(tools=("brew",), scripts=dump_script()))
+    (sandbox.config / "shared" / "macsetup.toml").write_text(
+        '[presets.base.brew]\nformulae = ["git"]\n'
+        '[presets.other.brew]\nformulae = ["shellcheck"]\n'
+    )
+    host_file(sandbox).write_text('include = ["base"]\n')
+    assert macsetup("brew", "diff", "--write").code == 0
+    text = host_file(sandbox).read_text()
+    assert '"shellcheck"' in text
+    assert '"git"' not in text
 
 
 def test_write_creates_the_host_file_when_absent(sandbox, use_runner, macsetup):
@@ -154,11 +170,11 @@ def test_installed_packages_sorts_kinds_and_drops_dependencies():
     }
 
 
-def test_host_lists_keeps_removes_appends_and_skips_shared():
+def test_host_lists_keeps_removes_appends_and_skips_presets():
     installed = {"formulae": ["keep", "new", "shared"], "casks": [], "taps": []}
-    shared = {"formulae": ["shared", "shared-gone"]}
+    presets = {"formulae": ["shared", "shared-gone"]}
     host = {"formulae": ["gone", "keep"]}
-    assert host_lists(installed, shared, host) == {
+    assert host_lists(installed, presets, host) == {
         "taps": [],
         "formulae": ["keep", "new"],
         "casks": [],

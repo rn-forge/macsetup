@@ -1,4 +1,4 @@
-"""The typed `macsetup.toml` model and the pure merge of a shared and a host layer."""
+"""The typed `macsetup.toml` model and the pure merge of the included presets and a host."""
 
 from __future__ import annotations
 
@@ -30,7 +30,6 @@ _APPEND_PATHS = (
     "brew.formulae",
     "brew.casks",
 )
-_HOST_ONLY = ("runtimes.enabled", "brew.exclude")
 
 
 class HostConfigError(AppException):
@@ -46,12 +45,16 @@ class RuntimeVersions(StrictDataclassMixin):
 
 @dataclass(frozen=True, slots=True)
 class Runtimes(StrictDataclassMixin):
-    """Which runtimes a host manages and their versions."""
+    """The versions of each runtime; a runtime with versions is enabled."""
 
-    enabled: list[str] = field(default_factory=list[str])
     python: RuntimeVersions = field(default_factory=RuntimeVersions)
     node: RuntimeVersions = field(default_factory=RuntimeVersions)
     java: RuntimeVersions = field(default_factory=RuntimeVersions)
+
+    @property
+    def enabled(self) -> list[str]:
+        """The runtimes with at least one version, in `RUNTIMES` order."""
+        return [name for name in RUNTIMES if getattr(self, name).versions]
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +71,6 @@ class Brew(StrictDataclassMixin):
     taps: list[str] = field(default_factory=list[str])
     formulae: list[str] = field(default_factory=list[str])
     casks: list[str] = field(default_factory=list[str])
-    exclude: list[str] = field(default_factory=list[str])
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,11 +83,12 @@ class HostConfig(StrictDataclassMixin):
     brew: Brew = field(default_factory=Brew)
 
 
-def _validate(layer: Mapping[str, Any], source: str) -> None:
+def _validate(layer: Mapping[str, Any], source: str, label: str | None = None) -> None:
     try:
         HostConfig.from_dict(dict(layer))
     except AppException as error:
-        raise HostConfigError("{}: {}", source, error.message) from error
+        prefix = f"preset {label}: " if label else ""
+        raise HostConfigError("{}: {}{}", source, prefix, error.message) from error
 
 
 def _lookup(layer: Mapping[str, Any], dotted: str) -> Any:
@@ -105,6 +108,43 @@ def _set(merged: dict[str, Any], dotted: str, value: list[str]) -> None:
     node[leaf] = value
 
 
+def _presets(shared: Mapping[str, Any], source: str) -> dict[str, Mapping[str, Any]]:
+    extra = sorted(key for key in shared if key != "presets")
+    if extra:
+        raise HostConfigError(
+            "{}: {} outside [presets.<name>] (shared holds only presets)",
+            source,
+            ", ".join(extra),
+        )
+    table: Any = shared.get("presets", {})
+    if not isinstance(table, Mapping):
+        raise HostConfigError("{}: presets must be a table of tables", source)
+    result: dict[str, Mapping[str, Any]] = {}
+    for name, preset in table.items():  # pyright: ignore[reportUnknownVariableType]
+        if not isinstance(preset, Mapping):
+            raise HostConfigError("{}: preset {} must be a table", source, name)
+        if "include" in preset:
+            raise HostConfigError(
+                "{}: preset {}: include is not allowed in a preset", source, name
+            )
+        _validate(preset, source, str(name))  # pyright: ignore[reportUnknownArgumentType]
+        result[str(name)] = preset  # pyright: ignore[reportUnknownArgumentType]
+    return result
+
+
+def _include(host: Mapping[str, Any], source: str) -> list[str]:
+    if "presets" in host:
+        raise HostConfigError("{}: presets is not allowed in a host", source)
+    include: Any = host.get("include", [])
+    if not isinstance(include, list) or not all(
+        isinstance(name, str)
+        for name in include  # pyright: ignore[reportUnknownVariableType]
+    ):
+        raise HostConfigError("{}: include must be a list of strings", source)
+    _validate({key: value for key, value in host.items() if key != "include"}, source)
+    return list(include)  # pyright: ignore[reportUnknownArgumentType]
+
+
 def build_host_config(
     shared: Mapping[str, Any],
     host: Mapping[str, Any],
@@ -112,11 +152,12 @@ def build_host_config(
     shared_source: str,
     host_source: str,
 ) -> HostConfig:
-    """Validate the two layers and merge the host over the shared one.
+    """Validate the layers and merge the included presets, then the host.
 
-    Lists in the append paths are concatenated shared first and de-duplicated;
-    `brew.exclude` then removes names from the merged brew lists; the host wins
-    scalars.
+    The shared layer holds only `[presets.<name>]` tables. The host's `include`
+    names the presets it takes. They merge in `include` order, then the host
+    over them: lists in the append paths are concatenated in that order and
+    de-duplicated, and the last layer wins a scalar.
 
     Args:
         shared: The parsed shared `macsetup.toml` (`{}` when absent).
@@ -128,33 +169,28 @@ def build_host_config(
         The merged, validated configuration.
 
     Raises:
-        HostConfigError: A layer has an unknown key or a wrong type, the shared
-            layer sets a host-only key, or `runtimes.enabled` names an unknown runtime.
+        HostConfigError: A layer has an unknown key or a wrong type, shared holds
+            anything but presets, a preset has `include`, the host has `presets`,
+            or `include` names a preset that does not exist.
     """
-    _validate(shared, shared_source)
-    _validate(host, host_source)
-    for key in _HOST_ONLY:
-        if _lookup(shared, key) is not None:
-            raise HostConfigError("{}: {} is host-only", shared_source, key)
-    enabled: list[str] = _lookup(host, "runtimes.enabled") or []
-    for name in enabled:
-        if name not in RUNTIMES:
+    presets = _presets(shared, shared_source)
+    include = _include(host, host_source)
+    for name in include:
+        if name not in presets:
             raise HostConfigError(
-                "{}: runtimes.enabled has unknown runtime {} (expected one of {})",
+                "{}: include names unknown preset {} (expected one of {})",
                 host_source,
                 name,
-                ", ".join(RUNTIMES),
+                ", ".join(presets) or "none",
             )
+    own = {key: value for key, value in host.items() if key != "include"}
     merged = DictUtils.merge_layers(
-        ("shared", shared), ("host", host), append_paths=_APPEND_PATHS
+        *((name, presets[name]) for name in include),
+        ("host", own),
+        append_paths=_APPEND_PATHS,
     ).config
     for path in _APPEND_PATHS:
         value = _lookup(merged, path)
         if value is not None:
             _set(merged, path, list(dict.fromkeys(value)))
-    excluded = set(_lookup(merged, "brew.exclude") or [])
-    for path in ("brew.taps", "brew.formulae", "brew.casks"):
-        value = _lookup(merged, path)
-        if value is not None:
-            _set(merged, path, [name for name in value if name not in excluded])
     return HostConfig.from_dict(merged)

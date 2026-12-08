@@ -2,6 +2,7 @@
 
 import itertools
 import os
+import re
 import shutil
 
 import pytest
@@ -115,8 +116,12 @@ def test_a_host_without_a_profile_renders_no_host_section(sandbox, macsetup):
 
 
 def write_toml(sandbox, shared: str, host: str) -> None:
-    (sandbox.config / "shared" / "macsetup.toml").write_text(shared)
-    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(host)
+    """Write *shared* as the preset `base` (tables as `[presets.base.<table>]`) and include it."""
+    preset = re.sub(r"^\[(\w+)", r"[presets.base.\1", shared, flags=re.MULTILINE)
+    (sandbox.config / "shared" / "macsetup.toml").write_text(preset)
+    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(
+        'include = ["base"]\n' + host
+    )
 
 
 def test_env_renders_shared_then_host_with_host_winning(sandbox, macsetup):
@@ -171,9 +176,8 @@ def test_the_brewfile_is_generated_from_the_merged_brew_tables(sandbox, macsetup
     (sandbox.config / "hosts" / "testhost" / "Brewfile").unlink()
     write_toml(
         sandbox,
-        '[brew]\nformulae = ["git", "wget"]\n',
-        '[brew]\ntaps = ["a/b"]\nformulae = ["jq"]\ncasks = ["iterm2"]\n'
-        'exclude = ["wget"]\n',
+        '[brew]\nformulae = ["git"]\n',
+        '[brew]\ntaps = ["a/b"]\nformulae = ["jq"]\ncasks = ["iterm2"]\n',
     )
     assert macsetup("profile", "sync").code == 0
     expected = render_brewfile(

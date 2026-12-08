@@ -16,30 +16,23 @@ LISTING = """\
 """
 
 
-def test_nothing_enabled_is_empty_even_with_versions_pinned() -> None:
-    config = HostConfig.from_dict({"runtimes": {"python": {"versions": ["3.13"]}}})
-    assert enabled_versions(config) == {}
+def test_nothing_enabled_is_empty() -> None:
+    assert enabled_versions(HostConfig()) == {}
 
 
 def test_enabled_runtimes_come_in_runtimes_order() -> None:
     config = HostConfig.from_dict(
         {
             "runtimes": {
-                "enabled": ["java", "python"],
-                "python": {"versions": ["3.13"]},
                 "java": {"versions": ["21"]},
-                "node": {"versions": ["lts"]},
+                "python": {"versions": ["3.13"]},
+                "node": {"versions": []},
             }
         }
     )
     result = enabled_versions(config)
     assert list(result) == ["python", "java"]
     assert result == {"python": ["3.13"], "java": ["21"]}
-
-
-def test_enabled_runtime_without_versions_is_present_and_empty() -> None:
-    config = HostConfig.from_dict({"runtimes": {"enabled": ["node"]}})
-    assert enabled_versions(config) == {"node": []}
 
 
 def test_resolve_takes_an_exact_tem_identifier_as_is() -> None:

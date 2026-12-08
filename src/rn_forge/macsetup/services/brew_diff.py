@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tempfile
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, cast
 
@@ -18,7 +18,7 @@ from rn_forge.macsetup.domain.brewfile import (
     installed_packages,
     render_brewfile,
 )
-from rn_forge.macsetup.domain.host_config import HostConfigError
+from rn_forge.macsetup.domain.host_config import HostConfigError, build_host_config
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Report, Status
 from rn_forge.macsetup.services.host_config import host_config_paths, load_host_config
@@ -169,9 +169,8 @@ def _edit_document(doc: Any, wanted: Mapping[str, list[str]]) -> None:
 def plan_host_brew(layout: Layout, host: str, runner: CommandRunner) -> BrewEdit:
     """Plan the edit of the host's `macsetup.toml` `[brew]` lists to match the installed packages.
 
-    Comments and key order on kept entries survive. Entries in the shared
-    `macsetup.toml` are never copied into the host, and `brew.exclude` is left
-    alone. Nothing is written.
+    Comments and key order on kept entries survive. Entries in the presets the
+    host includes are never copied into the host. Nothing is written.
 
     Raises:
         AppException: The checkout is missing, the host name is invalid, or a
@@ -207,15 +206,26 @@ def plan_host_brew(layout: Layout, host: str, runner: CommandRunner) -> BrewEdit
         text = target.read_text(encoding="utf-8") if target.is_file() else ""
     installed = installed_packages(text, set(listed.stdout.splitlines()))
     shared_path, _ = host_config_paths(layout, host)
-    shared = _lists(DocumentUtils.read(shared_path, missing_ok=True).get("brew"))
+    shared = DocumentUtils.read(shared_path, missing_ok=True)
+
+    def included(include: Any) -> dict[str, list[str]]:
+        config = build_host_config(
+            shared,
+            {"include": list(include or [])},
+            shared_source=str(shared_path),
+            host_source=str(path),
+        )
+        return _lists(asdict(config.brew))
+
     if path.is_file():
         before = path.read_text(encoding="utf-8")
         doc: Any = DocumentUtils.read_document(path)
-        wanted = host_lists(installed, shared, _lists(doc.get("brew")))
+        presets = included(doc.get("include"))
+        wanted = host_lists(installed, presets, _lists(doc.get("brew")))
         _edit_document(doc, wanted)
         DocumentUtils.multiline_arrays(doc, "brew.taps", "brew.formulae", "brew.casks")
         return BrewEdit(path, before, DocumentUtils.serialize_document(path, doc))
-    wanted = host_lists(installed, shared, {})
+    wanted = host_lists(installed, included([]), {})
     lists = {key: names for key, names in wanted.items() if names}
     after = DocumentUtils.dumps(
         {"brew": lists}, ConfigFormat.TOML, multiline_arrays=True

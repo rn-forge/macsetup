@@ -10,19 +10,19 @@ __all__ = ["enabled_versions", "resolve_temurin"]
 
 
 def enabled_versions(config: HostConfig) -> dict[str, list[str]]:
-    """Map each runtime the host enables to its versions.
+    """Map each runtime the host enables (one with versions) to its versions.
 
     Args:
         config: The merged host configuration.
 
     Returns:
-        Enabled runtimes in `RUNTIMES` order, whatever the order of `enabled`;
-        a runtime that is not enabled is absent, one without versions maps to [].
+        Enabled runtimes in `RUNTIMES` order; a runtime without versions is not enabled and is absent, so every value
+        is a non-empty list.
     """
     return {
         name: list(getattr(config.runtimes, name).versions)
         for name in RUNTIMES
-        if name in config.runtimes.enabled
+        if getattr(config.runtimes, name).versions
     }
 
 
