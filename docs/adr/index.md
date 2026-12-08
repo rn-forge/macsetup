@@ -1,6 +1,7 @@
 # Decisions
 
 - [ADR-0001 — Host configuration is one TOML file per level](ADR-0001.md)
+- [ADR-0002 — Shared config is presets a host includes](ADR-0002.md)
 
 <!-- BEGIN rn-forge kiln -->
 

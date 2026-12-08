@@ -5,8 +5,11 @@
 | **Status** | planned |
 
 Host configuration moves to one TOML file per level in `macsetup-config`, with
-runtimes opt-in per host. The E4 features on this release ship together as
-`5.0.0`, because the config format changes incompatibly.
+each host choosing what it takes from shared presets. The E4 features on this
+release ship together as `6.0.0`, because the config format changes
+incompatibly. `5.0.0` was tagged but never deployed; presets
+([F4.8](../../specs/epics/E4-host-toml/F4.8-presets.md)) superseded its format
+before the cutover.
 
 ## Entry criteria
 
@@ -24,6 +27,7 @@ runtimes opt-in per host. The E4 features on this release ship together as
 | [F4.4 — Brew packages from TOML](../../specs/epics/E4-host-toml/F4.4-brew.md) | E4 | Closed |
 | [F4.5 — Migration and cutover](../../specs/epics/E4-host-toml/F4.5-migration-cutover.md) | E4 | Active |
 | [F4.6 — Align with pykit](../../specs/epics/E4-host-toml/F4.6-align-pykit.md) | E4 | Closed |
+| [F4.8 — Shared presets a host includes](../../specs/epics/E4-host-toml/F4.8-presets.md) | E4 | New |
 
 <!-- END derived scope -->
 
@@ -32,18 +36,24 @@ runtimes opt-in per host. The E4 features on this release ship together as
 - [ADR-0001](../../adr/ADR-0001.md): host configuration is one TOML file per
   level, read and merged with `rn-forge-commons` (`DocumentUtils`,
   `DictUtils.merge_layers`, `StrictDataclassMixin`); no dependency is added.
+- [ADR-0002](../../adr/ADR-0002.md): shared holds presets a host includes;
+  supersedes ADR-0001's merge of shared into every host, `brew.exclude` and
+  `runtimes.enabled`.
 
 ## Breaking changes
 
 - `macsetup-config` is read from `shared/macsetup.toml` and
   `hosts/<host>/macsetup.toml`. The `*-versions` files and per-host Brewfiles
-  are no longer read and are deleted once every host runs `5.0.0`.
-- A runtime is installed only when the host enables it.
+  are no longer read and are deleted once every host runs `6.0.0`.
+- Shared applies to a host only through the presets its `include` lists; an
+  empty host file is an empty config.
+- A runtime is installed only when the host's merged config gives it versions.
 - Invalid config makes the commands that read it fail.
 
 ## Progress
 
-F4.1–F4.4 and F4.6 closed; F4.5 waits on S4.5.3, the cutover.
+F4.1–F4.4 and F4.6 closed. F4.8, presets, is next; F4.5 then waits on S4.5.3,
+the cutover, which ships `6.0.0`.
 
 ## Commits
 
