@@ -111,6 +111,15 @@ nav:
               - F4.10 — Config model on pydantic: specs/epics/E4-host-toml/F4.10-pydantic-model.md
               - F4.11 — doctor is the one check verb: specs/epics/E4-host-toml/F4.11-doctor-surface.md
               - E4 — Design: specs/epics/E4-host-toml/design.md
+          - E5 — Package and runtime managers behind adapters:
+              - specs/epics/E5-adapters/index.md
+              - F5.1 — Adapter contracts and the standard config: specs/epics/E5-adapters/F5.1-contracts.md
+              - F5.2 — Runtime managers behind adapters: specs/epics/E5-adapters/F5.2-runtime-managers.md
+              - F5.3 — Packages behind a package-manager adapter: specs/epics/E5-adapters/F5.3-package-manager.md
+              - F5.4 — Standard packages and runtime tables: specs/epics/E5-adapters/F5.4-standard-config.md
+              - F5.5 — Bootstrap without Homebrew: specs/epics/E5-adapters/F5.5-bootstrap.md
+              - F5.6 — MacPorts adapter: specs/epics/E5-adapters/F5.6-macports.md
+              - E5 — Design: specs/epics/E5-adapters/design.md
       - 'Plan: adopting agentkit practices in macsetup': specs/agentkit-alignment.md
       - 'Plan: macsetup becomes a kiln `python-tool`': specs/python-tool-port.md
       - Ideas:

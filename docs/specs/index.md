@@ -20,11 +20,18 @@ sections below are derived from the epic, feature and release pages by
 
 Features with no Iteration, by State and epic.
 
+### New
+
+| Epic | Features |
+| -- | -- |
+| [E5 — Package and runtime managers behind adapters](epics/E5-adapters/index.md) | [F5.1](epics/E5-adapters/F5.1-contracts.md), [F5.2](epics/E5-adapters/F5.2-runtime-managers.md), [F5.3](epics/E5-adapters/F5.3-package-manager.md), [F5.4](epics/E5-adapters/F5.4-standard-config.md), [F5.5](epics/E5-adapters/F5.5-bootstrap.md) |
+
 ### Deferred
 
 | Epic | Features | Entry criteria |
 | -- | -- | -- |
 | [E4 — Host configuration in TOML](epics/E4-host-toml/index.md) | [F4.7](epics/E4-host-toml/F4.7-cli-context.md) | Per feature; see the epic. |
+| [E5 — Package and runtime managers behind adapters](epics/E5-adapters/index.md) | [F5.6](epics/E5-adapters/F5.6-macports.md) | Per feature; see the epic. |
 
 <!-- END derived board -->
 
