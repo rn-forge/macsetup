@@ -20,7 +20,9 @@ from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Status
 from rn_forge.macsetup.services import brew_relay
 from rn_forge.macsetup.services.brew_diff import (
+    UNMANAGED,
     brew_diff,
+    brew_disabled,
     plan_host_brew,
     write_host_brew,
 )
@@ -67,13 +69,17 @@ def diff(all: bool = False, write: bool = False, json: JsonOption = False) -> No
 
     `--write` instead updates the `[brew]` lists of the host's `macsetup.toml` in
     the config checkout from the installed packages; without it, drift also shows
-    that edit as a diff. Exit 0 when there is no drift, 2 on drift, 1 on error.
+    that edit as a diff. A host without a `[brew]` table is reported as not
+    managed. Exit 0 when there is no drift, 2 on drift, 1 on error.
     """
     output.use_json(json)
     run = wiring.runner()
     layout = wiring.layout()
     host = wiring.host(run)
     if write:
+        if brew_disabled(layout, host):
+            console.info(UNMANAGED)
+            return
         edit = plan_host_brew(layout, host, run)
         if edit.before == edit.after:
             console.info(
@@ -86,7 +92,8 @@ def diff(all: bool = False, write: bool = False, json: JsonOption = False) -> No
         return
     human = console.mode is not OutputMode.JSON
     report = brew_diff(layout, host, run, show_output=show_all if human else None)
-    output.render(report, show_ok=all)
+    unmanaged = any(r.check == "brew-unmanaged" for r in report.records)
+    output.render(report, show_ok=all or unmanaged)
     if human and report.count(Status.DRIFT):
         show_proposed_edit(layout, host, run)
     output.finish(report)

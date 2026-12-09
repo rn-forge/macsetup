@@ -67,20 +67,21 @@ def installed_packages(dump: str, requested: Collection[str]) -> dict[str, list[
 
 def host_lists(
     installed: Mapping[str, list[str]],
-    shared: Mapping[str, list[str]],
+    presets: Mapping[str, list[str]],
     host: Mapping[str, list[str]],
+    excluded: Collection[str] = (),
 ) -> dict[str, list[str]]:
     """The host's new `taps`, `formulae` and `casks` lists.
 
     Per kind: the host's entries that are installed, in their order, then the
-    installed entries in neither the shared nor the host list, in dump order. A
-    shared entry is never added.
+    installed entries in none of the presets, the host list and *excluded*, in
+    dump order. A preset or excluded entry is never added.
     """
     result: dict[str, list[str]] = {}
     for key in _KINDS.values():
         have = installed.get(key, [])
         current = host.get(key, [])
-        known = set(shared.get(key, [])) | set(current)
+        known = set(presets.get(key, [])) | set(current) | set(excluded)
         result[key] = [name for name in current if name in have] + [
             name for name in have if name not in known
         ]

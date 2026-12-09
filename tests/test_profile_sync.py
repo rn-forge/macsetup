@@ -5,6 +5,7 @@ import os
 import shutil
 
 import pytest
+from support import write_host_config
 
 from rn_forge.macsetup import assets
 from rn_forge.macsetup.domain.brewfile import render_brewfile
@@ -114,16 +115,22 @@ def test_a_host_without_a_profile_renders_no_host_section(sandbox, macsetup):
     assert "host overrides" not in text
 
 
-def write_toml(sandbox, shared: str, host: str) -> None:
-    (sandbox.config / "shared" / "macsetup.toml").write_text(shared)
-    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(host)
+def write_toml(sandbox, tool: str, shared: str, host: str) -> None:
+    """Write *shared* as the preset `base` of *tool* and a host table of *tool* that extends it."""
+    (sandbox.config / "shared" / "macsetup.toml").write_text(
+        f"[presets.{tool}.base]\n{shared}"
+    )
+    (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(
+        f'[{tool}]\nextends = ["base"]\n{host}'
+    )
 
 
 def test_env_renders_shared_then_host_with_host_winning(sandbox, macsetup):
     write_toml(
         sandbox,
-        '[env]\nA = "1"\nB = "shared"\n',
-        '[env]\nB = "host"\nHOME_DIR = "$HOME/x"\n',
+        "profile",
+        'env = {A = "1", B = "shared"}\n',
+        'env = {B = "host", HOME_DIR = "$HOME/x"}\n',
     )
     assert macsetup("profile", "sync").code == 0
     text = layout_of(sandbox).rendered_profile.read_text()
@@ -136,8 +143,9 @@ def test_env_renders_shared_then_host_with_host_winning(sandbox, macsetup):
 def test_omz_plugins_render_one_line_shared_first(sandbox, macsetup):
     write_toml(
         sandbox,
-        '[profile]\nomz_plugins = ["git", "z"]\n',
-        '[profile]\nomz_plugins = ["docker"]\n',
+        "omz",
+        'plugins = ["git", "z"]\n',
+        'plugins = ["docker"]\n',
     )
     assert macsetup("profile", "sync").code == 0
     text = layout_of(sandbox).rendered_profile.read_text()
@@ -146,7 +154,7 @@ def test_omz_plugins_render_one_line_shared_first(sandbox, macsetup):
 
 
 def test_toml_part_sits_between_header_and_shared_profile(sandbox, macsetup):
-    write_toml(sandbox, '[env]\nA = "1"\n[profile]\nomz_plugins = ["git"]\n', "")
+    write_host_config(sandbox, '[profile]\nenv = {A = "1"}\n[omz]\nplugins = ["git"]\n')
     assert macsetup("profile", "sync").code == 0
     text = layout_of(sandbox).rendered_profile.read_bytes()
     shared = (sandbox.config / "shared" / "profile.zsh").read_bytes()
@@ -171,9 +179,9 @@ def test_the_brewfile_is_generated_from_the_merged_brew_tables(sandbox, macsetup
     (sandbox.config / "hosts" / "testhost" / "Brewfile").unlink()
     write_toml(
         sandbox,
-        '[brew]\nformulae = ["git", "wget"]\n',
-        '[brew]\ntaps = ["a/b"]\nformulae = ["jq"]\ncasks = ["iterm2"]\n'
-        'exclude = ["wget"]\n',
+        "brew",
+        'formulae = ["git"]\n',
+        'taps = ["a/b"]\nformulae = ["jq"]\ncasks = ["iterm2"]\n',
     )
     assert macsetup("profile", "sync").code == 0
     expected = render_brewfile(
@@ -234,3 +242,51 @@ def test_backs_up_changed_files_once(sandbox, macsetup):
         handle.write("# changed\n")
     assert macsetup("profile", "sync").code == 0
     assert len(backups(sandbox, ".zshrc")) == count + 1
+
+
+TOML_HEAD = "#################### macsetup.toml\n"
+
+
+def toml_part(sandbox) -> str:
+    text = render_profile(layout_of(sandbox), "testhost").decode()
+    header_end = text.index("\n") + 1
+    shared = (sandbox.config / "shared" / "profile.zsh").read_text()
+    return text[header_end : text.index(shared)]
+
+
+def test_every_key_renders_in_order(sandbox):
+    write_host_config(
+        sandbox,
+        '[brew]\nenv = {A = "b", S = "brew"}\n'
+        '[profile]\nenv = {S = "profile"}\npath = ["$HOME/.local/bin", "/opt/x"]\n'
+        'source = ["shared/extra.zsh"]\n'
+        '[omz]\ntheme = "robby"\nplugins = ["git", "z"]\n',
+    )
+    assert toml_part(sandbox) == (
+        TOML_HEAD
+        + 'export A="b"\nexport S="profile"\n'
+        + 'export ZSH_THEME="robby"\n'
+        + "typeset -U path\npath=($HOME/.local/bin /opt/x $path)\n"
+        + "plugins=(git z)\n"
+        + f'source "{sandbox.config}/shared/extra.zsh"\n'
+    )
+
+
+def test_a_theme_alone_renders_one_export(sandbox):
+    write_host_config(sandbox, '[omz]\ntheme = "robby"\n')
+    assert toml_part(sandbox) == TOML_HEAD + 'export ZSH_THEME="robby"\n'
+
+
+def test_a_path_alone_renders_the_typeset_and_path_lines(sandbox):
+    write_host_config(sandbox, '[profile]\npath = ["$HOME/bin"]\n')
+    assert toml_part(sandbox) == (
+        TOML_HEAD + "typeset -U path\npath=($HOME/bin $path)\n"
+    )
+
+
+def test_a_host_without_tool_tables_renders_only_the_raw_files(sandbox):
+    write_host_config(sandbox, "")
+    assert (
+        "macsetup.toml" not in render_profile(layout_of(sandbox), "testhost").decode()
+    )
+    assert toml_part(sandbox) == ""

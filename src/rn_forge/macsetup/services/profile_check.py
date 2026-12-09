@@ -19,10 +19,12 @@ _SYNC = "run 'macsetup profile sync'"
 
 
 def render_profile(layout: Layout, host: str) -> bytes:
-    """Render `macsetup.toml`'s env and plugins, the shared profile, aliases and host profile.
+    """Render `macsetup.toml`'s settings, the shared profile, aliases and host profile.
 
-    The `[env]` exports and the `plugins=(...)` line come first, then the raw
-    shared profile and aliases; the host profile, when present, comes last so
+    The TOML part comes first, in this order: the env exports (`brew.env`, then
+    `profile.env`), `ZSH_THEME`, `typeset -U path` and `path=(...)`, the
+    `plugins=(...)` line, and a `source` line per `profile.source` entry. Then
+    the raw shared profile and aliases; the host profile, when present, comes last so
     that it wins.
 
     Raises:
@@ -33,7 +35,7 @@ def render_profile(layout: Layout, host: str) -> bytes:
     host_profile = config / "hosts" / host / _PROFILE_FILE
     parts = [
         "#################### macsetup profile — rendered by profile/sync.sh, DO NOT EDIT\n".encode(),
-        _render_toml(load_host_config(layout, host)),
+        _render_toml(load_host_config(layout, host), config),
         _read(config / "shared" / _PROFILE_FILE),
         b"\n#################### aliases\n",
         _read(config / "shared" / "aliases.zsh"),
@@ -44,14 +46,26 @@ def render_profile(layout: Layout, host: str) -> bytes:
     return b"".join(parts)
 
 
-def _render_toml(config: HostConfig) -> bytes:
-    plugins = config.profile.omz_plugins
-    if not config.env and not plugins:
+def _render_toml(config: HostConfig, checkout: Path) -> bytes:
+    plugins = config.omz.plugins if config.omz else []
+    theme = config.omz.theme if config.omz else None
+    path = config.profile.path if config.profile else []
+    source = config.profile.source if config.profile else []
+    env = {
+        **(config.brew.env if config.brew else {}),
+        **(config.profile.env if config.profile else {}),
+    }
+    if not (env or theme or path or plugins or source):
         return b""
     lines = ["#################### macsetup.toml"]
-    lines.extend(f'export {name}="{value}"' for name, value in config.env.items())
+    lines.extend(f'export {name}="{value}"' for name, value in env.items())
+    if theme:
+        lines.append(f'export ZSH_THEME="{theme}"')
+    if path:
+        lines.extend(["typeset -U path", f"path=({' '.join(path)} $path)"])
     if plugins:
         lines.append(f"plugins=({' '.join(plugins)})")
+    lines.extend(f'source "{checkout / entry}"' for entry in source)
     return ("\n".join(lines) + "\n").encode()
 
 
