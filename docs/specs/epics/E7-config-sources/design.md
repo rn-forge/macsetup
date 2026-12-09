@@ -72,7 +72,8 @@ A value names a `git` source when it is a URL (`https://`, `ssh://`,
 `git@host:`) or ends in `.git`, and a `dir` source when it is a path. There is
 **no default**: with nothing resolved, commands that need config stop with a
 usage error naming `config init` and `config use`, and `doctor` reports the same
-as an `error`. `RNF_GITHUB_ORG` goes.
+as an `error`. Only `--version`, `self`, `config init` and `config use` work
+without one. `RNF_GITHUB_ORG` goes (owner, 2026-12-09).
 
 `[host] name` decouples the config from the hostname, which corporate Macs
 change. It is per machine, so it lives in settings, not config.
