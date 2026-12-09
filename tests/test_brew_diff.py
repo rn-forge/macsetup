@@ -55,8 +55,8 @@ def test_write_fails_when_the_checkout_is_missing(sandbox, use_runner, macsetup)
 
 HOST_TOML = (
     "# my laptop\n"
-    'include = ["base"]\n'
     "[brew]\n"
+    'extends = ["base"]\n'
     "formulae = [\n"
     '    "gone",\n'
     '    "shellcheck",  # linter\n'
@@ -73,8 +73,8 @@ def test_write_edits_the_host_lists_in_place_keeping_comments(
 ):
     use_runner(FakeRunner(tools=("brew",), scripts=dump_script()))
     (sandbox.config / "shared" / "macsetup.toml").write_text(
-        '[presets.base.brew]\nformulae = ["git"]\n'
-        '[presets.other.brew]\nformulae = ["shellcheck"]\n'
+        '[presets.brew.base]\nformulae = ["git"]\n'
+        '[presets.brew.other]\nformulae = ["shellcheck"]\n'
     )
     host_file(sandbox).write_text(HOST_TOML)
     result = macsetup("brew", "diff", "--write")
@@ -86,19 +86,19 @@ def test_write_edits_the_host_lists_in_place_keeping_comments(
     assert "gone" not in text
     assert "git" not in text
     assert "libdep" not in text
-    assert 'include = ["base"]' in text
+    assert 'extends = ["base"]' in text
     assert not (sandbox.config / "hosts" / "testhost" / "Brewfile.new").exists()
 
 
-def test_write_copies_what_only_a_non_included_preset_lists(
+def test_write_copies_what_only_a_non_extended_preset_lists(
     sandbox, use_runner, macsetup
 ):
     use_runner(FakeRunner(tools=("brew",), scripts=dump_script()))
     (sandbox.config / "shared" / "macsetup.toml").write_text(
-        '[presets.base.brew]\nformulae = ["git"]\n'
-        '[presets.other.brew]\nformulae = ["shellcheck"]\n'
+        '[presets.brew.base]\nformulae = ["git"]\n'
+        '[presets.brew.other]\nformulae = ["shellcheck"]\n'
     )
-    host_file(sandbox).write_text('include = ["base"]\n')
+    host_file(sandbox).write_text('[brew]\nextends = ["base"]\n')
     assert macsetup("brew", "diff", "--write").code == 0
     text = host_file(sandbox).read_text()
     assert '"shellcheck"' in text

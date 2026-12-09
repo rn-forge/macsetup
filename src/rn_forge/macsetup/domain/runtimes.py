@@ -4,25 +4,25 @@ from __future__ import annotations
 
 import re
 
-from rn_forge.macsetup.domain.host_config import RUNTIMES, HostConfig
+from rn_forge.macsetup.domain.host_config import HostConfig
 
 __all__ = ["enabled_versions", "resolve_temurin"]
 
 
 def enabled_versions(config: HostConfig) -> dict[str, list[str]]:
-    """Map each runtime the host enables (one with versions) to its versions.
+    """Map each runtime the host enables (one whose table is on) to its installed versions.
 
     Args:
         config: The merged host configuration.
 
     Returns:
-        Enabled runtimes in `RUNTIMES` order; a runtime without versions is not enabled and is absent, so every value
-        is a non-empty list.
+        Enabled runtimes in `RUNTIMES` order, each with `Runtime.installed`: the default first, then the other
+        versions.
     """
     return {
-        name: list(getattr(config.runtimes, name).versions)
-        for name in RUNTIMES
-        if getattr(config.runtimes, name).versions
+        name: runtime.installed
+        for name in config.enabled
+        if (runtime := config.runtime(name)) is not None
     }
 
 

@@ -9,7 +9,7 @@ from support import FakeRunner, brew_script, write_host_config
 def sweep(sandbox, use_runner, **brew):
     write_host_config(
         sandbox,
-        '[runtimes.node]\nversions = ["22"]\n[runtimes.java]\nversions = ["21"]\n',
+        '[nvm]\nversions = ["22"]\n[sdkman]\nversions = ["21"]\n',
     )
     sandbox.install_layout()
     use_runner(

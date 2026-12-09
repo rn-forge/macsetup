@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from rn_forge.macsetup.domain.host_config import HostConfig
+from rn_forge.macsetup.domain.host_config import HostConfig, Runtime
 from rn_forge.macsetup.domain.runtimes import enabled_versions, resolve_temurin
 
 LISTING = """\
@@ -20,19 +20,15 @@ def test_nothing_enabled_is_empty() -> None:
     assert enabled_versions(HostConfig()) == {}
 
 
-def test_enabled_runtimes_come_in_runtimes_order() -> None:
-    config = HostConfig.from_dict(
-        {
-            "runtimes": {
-                "java": {"versions": ["21"]},
-                "python": {"versions": ["3.13"]},
-                "node": {"versions": []},
-            }
-        }
+def test_enabled_runtimes_come_in_runtimes_order_with_the_default_first() -> None:
+    config = HostConfig(
+        sdkman=Runtime(versions=["21"]),
+        uv=Runtime(versions=["3.13", "3.15"], default="3.15"),
+        nvm=None,
     )
     result = enabled_versions(config)
     assert list(result) == ["python", "java"]
-    assert result == {"python": ["3.13"], "java": ["21"]}
+    assert result == {"python": ["3.15", "3.13"], "java": ["21"]}
 
 
 def test_resolve_takes_an_exact_tem_identifier_as_is() -> None:

@@ -2,10 +2,10 @@
 
 import itertools
 import os
-import re
 import shutil
 
 import pytest
+from support import write_host_config
 
 from rn_forge.macsetup import assets
 from rn_forge.macsetup.domain.brewfile import render_brewfile
@@ -115,20 +115,22 @@ def test_a_host_without_a_profile_renders_no_host_section(sandbox, macsetup):
     assert "host overrides" not in text
 
 
-def write_toml(sandbox, shared: str, host: str) -> None:
-    """Write *shared* as the preset `base` (tables as `[presets.base.<table>]`) and include it."""
-    preset = re.sub(r"^\[(\w+)", r"[presets.base.\1", shared, flags=re.MULTILINE)
-    (sandbox.config / "shared" / "macsetup.toml").write_text(preset)
+def write_toml(sandbox, tool: str, shared: str, host: str) -> None:
+    """Write *shared* as the preset `base` of *tool* and a host table of *tool* that extends it."""
+    (sandbox.config / "shared" / "macsetup.toml").write_text(
+        f"[presets.{tool}.base]\n{shared}"
+    )
     (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(
-        'include = ["base"]\n' + host
+        f'[{tool}]\nextends = ["base"]\n{host}'
     )
 
 
 def test_env_renders_shared_then_host_with_host_winning(sandbox, macsetup):
     write_toml(
         sandbox,
-        '[env]\nA = "1"\nB = "shared"\n',
-        '[env]\nB = "host"\nHOME_DIR = "$HOME/x"\n',
+        "profile",
+        'env = {A = "1", B = "shared"}\n',
+        'env = {B = "host", HOME_DIR = "$HOME/x"}\n',
     )
     assert macsetup("profile", "sync").code == 0
     text = layout_of(sandbox).rendered_profile.read_text()
@@ -141,8 +143,9 @@ def test_env_renders_shared_then_host_with_host_winning(sandbox, macsetup):
 def test_omz_plugins_render_one_line_shared_first(sandbox, macsetup):
     write_toml(
         sandbox,
-        '[profile]\nomz_plugins = ["git", "z"]\n',
-        '[profile]\nomz_plugins = ["docker"]\n',
+        "omz",
+        'plugins = ["git", "z"]\n',
+        'plugins = ["docker"]\n',
     )
     assert macsetup("profile", "sync").code == 0
     text = layout_of(sandbox).rendered_profile.read_text()
@@ -151,7 +154,7 @@ def test_omz_plugins_render_one_line_shared_first(sandbox, macsetup):
 
 
 def test_toml_part_sits_between_header_and_shared_profile(sandbox, macsetup):
-    write_toml(sandbox, '[env]\nA = "1"\n[profile]\nomz_plugins = ["git"]\n', "")
+    write_host_config(sandbox, '[profile]\nenv = {A = "1"}\n[omz]\nplugins = ["git"]\n')
     assert macsetup("profile", "sync").code == 0
     text = layout_of(sandbox).rendered_profile.read_bytes()
     shared = (sandbox.config / "shared" / "profile.zsh").read_bytes()
@@ -176,8 +179,9 @@ def test_the_brewfile_is_generated_from_the_merged_brew_tables(sandbox, macsetup
     (sandbox.config / "hosts" / "testhost" / "Brewfile").unlink()
     write_toml(
         sandbox,
-        '[brew]\nformulae = ["git"]\n',
-        '[brew]\ntaps = ["a/b"]\nformulae = ["jq"]\ncasks = ["iterm2"]\n',
+        "brew",
+        'formulae = ["git"]\n',
+        'taps = ["a/b"]\nformulae = ["jq"]\ncasks = ["iterm2"]\n',
     )
     assert macsetup("profile", "sync").code == 0
     expected = render_brewfile(

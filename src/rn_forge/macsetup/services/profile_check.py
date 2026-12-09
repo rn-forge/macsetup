@@ -21,7 +21,7 @@ _SYNC = "run 'macsetup profile sync'"
 def render_profile(layout: Layout, host: str) -> bytes:
     """Render `macsetup.toml`'s env and plugins, the shared profile, aliases and host profile.
 
-    The `[env]` exports and the `plugins=(...)` line come first, then the raw
+    The env exports (`brew.env`, then `profile.env`) and the `plugins=(...)` line come first, then the raw
     shared profile and aliases; the host profile, when present, comes last so
     that it wins.
 
@@ -45,11 +45,15 @@ def render_profile(layout: Layout, host: str) -> bytes:
 
 
 def _render_toml(config: HostConfig) -> bytes:
-    plugins = config.profile.omz_plugins
-    if not config.env and not plugins:
+    plugins = config.omz.plugins if config.omz else []
+    env = {
+        **(config.brew.env if config.brew else {}),
+        **(config.profile.env if config.profile else {}),
+    }
+    if not env and not plugins:
         return b""
     lines = ["#################### macsetup.toml"]
-    lines.extend(f'export {name}="{value}"' for name, value in config.env.items())
+    lines.extend(f'export {name}="{value}"' for name, value in env.items())
     if plugins:
         lines.append(f"plugins=({' '.join(plugins)})")
     return ("\n".join(lines) + "\n").encode()

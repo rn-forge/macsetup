@@ -7,10 +7,10 @@ from rn_forge.commons import CommandResult
 from support import FakeRunner, brew_script, write_host_config
 
 SHARED = (
-    '[presets.node.runtimes.node]\nversions = ["22"]\n'
-    '[presets.java.runtimes.java]\nversions = ["21"]\n'
+    '[presets.nvm.default]\nversions = ["22"]\n'
+    '[presets.sdkman.default]\nversions = ["21"]\n'
 )
-BOTH = 'include = ["node", "java"]\n'
+BOTH = "[nvm]\n[sdkman]\n"
 
 
 def healthy(sandbox, use_runner, config: str = BOTH) -> FakeRunner:
@@ -212,7 +212,7 @@ def test_nothing_enabled_checks_only_uv(sandbox, use_runner, macsetup):
 
 
 def test_only_node_enabled_checks_nvm_and_not_sdkman(sandbox, use_runner, macsetup):
-    healthy(sandbox, use_runner, config='include = ["node"]\n')
+    healthy(sandbox, use_runner, config="[nvm]\n")
     shutil.rmtree(sandbox.home / ".sdkman")
     result = macsetup("system", "doctor", "--all")
     assert result.code == 0
