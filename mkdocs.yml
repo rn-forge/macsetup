@@ -107,6 +107,7 @@ nav:
               - F4.6 — Align with pykit: specs/epics/E4-host-toml/F4.6-align-pykit.md
               - F4.7 — Command context from rn-forge-cli: specs/epics/E4-host-toml/F4.7-cli-context.md
               - F4.8 — Shared presets a host includes: specs/epics/E4-host-toml/F4.8-presets.md
+              - F4.9 — One table per tool, extending shared presets: specs/epics/E4-host-toml/F4.9-tool-tables.md
               - E4 — Design: specs/epics/E4-host-toml/design.md
       - 'Plan: adopting agentkit practices in macsetup': specs/agentkit-alignment.md
       - 'Plan: macsetup becomes a kiln `python-tool`': specs/python-tool-port.md

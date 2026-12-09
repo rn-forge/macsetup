@@ -5,11 +5,12 @@
 | **Status** | planned |
 
 Host configuration moves to one TOML file per level in `macsetup-config`, with
-each host choosing what it takes from shared presets. The E4 features on this
-release ship together as `6.0.0`, because the config format changes
-incompatibly. `5.0.0` was tagged but never deployed; presets
-([F4.8](../../specs/epics/E4-host-toml/F4.8-presets.md)) superseded its format
-before the cutover.
+each tool's table on a host extending shared presets for that tool. The E4
+features on this release ship together as `6.0.0`, because the config format
+changes incompatibly. `5.0.0` was tagged but never deployed; presets
+([F4.8](../../specs/epics/E4-host-toml/F4.8-presets.md)), then tool tables
+([F4.9](../../specs/epics/E4-host-toml/F4.9-tool-tables.md)), superseded its
+format before the cutover.
 
 ## Entry criteria
 
@@ -28,6 +29,7 @@ before the cutover.
 | [F4.5 — Migration and cutover](../../specs/epics/E4-host-toml/F4.5-migration-cutover.md) | E4 | Active |
 | [F4.6 — Align with pykit](../../specs/epics/E4-host-toml/F4.6-align-pykit.md) | E4 | Closed |
 | [F4.8 — Shared presets a host includes](../../specs/epics/E4-host-toml/F4.8-presets.md) | E4 | Closed |
+| [F4.9 — One table per tool, extending shared presets](../../specs/epics/E4-host-toml/F4.9-tool-tables.md) | E4 | New |
 
 <!-- END derived scope -->
 
@@ -39,21 +41,24 @@ before the cutover.
 - [ADR-0002](../../adr/ADR-0002.md): shared holds presets a host includes;
   supersedes ADR-0001's merge of shared into every host, `brew.exclude` and
   `runtimes.enabled`.
+- [ADR-0003](../../adr/ADR-0003.md): one table per tool, each extending shared
+  presets with `extends` and `exclude`; supersedes ADR-0002.
 
 ## Breaking changes
 
 - `macsetup-config` is read from `shared/macsetup.toml` and
   `hosts/<host>/macsetup.toml`. The `*-versions` files and per-host Brewfiles
   are no longer read and are deleted once every host runs `6.0.0`.
-- Shared applies to a host only through the presets its `include` lists; an
-  empty host file is an empty config.
-- A runtime is installed only when the host's merged config gives it versions.
+- A tool is managed on a host only when the host has its table; shared applies
+  only through the presets that table extends.
+- A runtime is installed only when the host has its `uv`, `nvm` or `sdkman`
+  table.
 - Invalid config makes the commands that read it fail.
 
 ## Progress
 
-F4.1–F4.4, F4.6 and F4.8 closed. F4.5 waits on S4.5.3, the cutover, which ships
-`6.0.0`.
+F4.1–F4.4, F4.6 and F4.8 closed. F4.9 is new. F4.5 waits on S4.5.3, the cutover,
+which ships `6.0.0`.
 
 ## Commits
 
