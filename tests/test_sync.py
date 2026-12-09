@@ -18,7 +18,7 @@ def scripted(zsh: CommandResult | None = None) -> FakeRunner:
 def seed_versions(sandbox) -> None:
     """Write the host's macsetup.toml into the checkout directly (a local change)."""
     (sandbox.config / "hosts" / "testhost" / "macsetup.toml").write_text(
-        '[uv]\nversions = ["3.13"]\n'
+        '[brew]\n[uv]\nversions = ["3.13"]\n'
         '[nvm]\nversions = ["22"]\n'
         '[sdkman]\nversions = ["21.0.5-tem"]\n'
     )
