@@ -35,8 +35,8 @@ are in [README.md](README.md). This file holds what an agent needs beyond that.
 These look like bugs or gaps but are decisions. Don't "fix" them without asking.
 
 - `system doctor` is presence-only: it checks `uv` always, and nvm and SDKMAN
-  only for the runtimes the host enables (a runtime is enabled when the merged
-  config gives it versions), rather than diffing installed runtime versions
+  only for the runtimes the host enables (a runtime is enabled when its table,
+  `nvm` or `sdkman`, is on), rather than diffing installed runtime versions
   against the configured ones.
 - `system sync` skips rather than aborts: a runtime version with no match, or
   one that fails to install, is logged and skipped, and the command exits 1 at
