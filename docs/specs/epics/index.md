@@ -19,6 +19,7 @@ Jump to:
 | [E3 — The command is macsetup](E3-command-rename/index.md) | Closed | 1 Closed | release-3 |
 | [E4 — Host configuration in TOML](E4-host-toml/index.md) | Active | 1 Active · 3 New · 7 Closed | release-4 |
 | [E5 — Package and runtime managers behind adapters](E5-adapters/index.md) | New | 8 New | release-4 |
-| [E6 — macsetup moves to rn-tools](E6-rn-tools/index.md) | New | 5 New | — |
+| [E6 — macsetup moves to rn-tools](E6-rn-tools/index.md) | New | 7 New | — |
+| [E7 — Config from any source](E7-config-sources/index.md) | New | 4 New | — |
 
 <!-- END derived epics -->

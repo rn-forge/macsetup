@@ -124,11 +124,20 @@ nav:
               - E5 — Design: specs/epics/E5-adapters/design.md
           - E6 — macsetup moves to rn-tools:
               - specs/epics/E6-rn-tools/index.md
-              - F6.1 — rn-tools/macsetup at v0.1.0: specs/epics/E6-rn-tools/F6.1-new-repository.md
-              - F6.2 — Decisions and open work, written as they stand: specs/epics/E6-rn-tools/F6.2-docs-carried-forward.md
-              - F6.3 — rn-tools/macsetup-config: specs/epics/E6-rn-tools/F6.3-config-repository.md
-              - F6.4 — Every host runs macsetup from rn-tools: specs/epics/E6-rn-tools/F6.4-host-cutover.md
-              - F6.5 — rn-forge repositories archived at the shell era: specs/epics/E6-rn-tools/F6.5-archive.md
+              - F6.1 — Scaffold: specs/epics/E6-rn-tools/F6.1-scaffold.md
+              - F6.2 — Decisions, design and specs: specs/epics/E6-rn-tools/F6.2-foundation-docs.md
+              - F6.3 — Design review: specs/epics/E6-rn-tools/F6.3-design-review.md
+              - F6.4 — Build-out: specs/epics/E6-rn-tools/F6.4-build-out.md
+              - F6.5 — Publish: specs/epics/E6-rn-tools/F6.5-publish.md
+              - F6.6 — Host cutover: specs/epics/E6-rn-tools/F6.6-host-cutover.md
+              - F6.7 — Archive: specs/epics/E6-rn-tools/F6.7-archive.md
+          - E7 — Config from any source:
+              - specs/epics/E7-config-sources/index.md
+              - F7.1 — The config source contract and settings: specs/epics/E7-config-sources/F7.1-contract-and-settings.md
+              - F7.2 — dir and git sources: specs/epics/E7-config-sources/F7.2-dir-and-git.md
+              - F7.3 — Hosts are optional: specs/epics/E7-config-sources/F7.3-layout.md
+              - F7.4 — A new user starts with no config: specs/epics/E7-config-sources/F7.4-getting-started.md
+              - E7 — Design: specs/epics/E7-config-sources/design.md
       - 'Plan: adopting agentkit practices in macsetup': specs/agentkit-alignment.md
       - 'Plan: macsetup becomes a kiln `python-tool`': specs/python-tool-port.md
       - Ideas:
