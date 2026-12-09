@@ -20,6 +20,12 @@ sections below are derived from the epic, feature and release pages by
 
 Features with no Iteration, by State and epic.
 
+### New
+
+| Epic | Features |
+| -- | -- |
+| [E6 — macsetup moves to rn-tools](epics/E6-rn-tools/index.md) | [F6.1](epics/E6-rn-tools/F6.1-new-repository.md), [F6.2](epics/E6-rn-tools/F6.2-docs-carried-forward.md), [F6.3](epics/E6-rn-tools/F6.3-config-repository.md), [F6.4](epics/E6-rn-tools/F6.4-host-cutover.md), [F6.5](epics/E6-rn-tools/F6.5-archive.md) |
+
 ### Deferred
 
 | Epic | Features | Entry criteria |
