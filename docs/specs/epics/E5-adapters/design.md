@@ -9,8 +9,8 @@ decided until then.
 
 | Concern | Hard-coded in |
 | -- | -- |
-| Runtimes | `RUNTIMES` and one `HostConfig` field per manager in `domain/host_config.py`; `_sync_python`, `_sync_node` and `_sync_java` in `services/system_sync.py`; `_nvm` and `_sdkman` in `services/system_init.py`; per-manager checks in `services/system_doctor.py` |
-| Packages | the `Brew` model (`taps`, `formulae`, `casks`); `brew bundle` in `brew_sync.py` and `brew_diff.py`; the Brewfile in `domain/brewfile.py` and `Layout.brewfile`; `profile sync` generating the Brewfile |
+| Runtimes | `RUNTIMES` and one `HostConfig` field per manager in `domain/host_config.py`; `_sync_python`, `_sync_node` and `_sync_java` in `services/system_sync.py`; `_nvm` and `_sdkman` in `services/system_init.py`; per-manager presence and, after F4.11, version checks in `services/system_doctor.py` |
+| Packages | the `Brew` model (`taps`, `formulae`, `casks`); `brew bundle` in `brew sync`, `brew doctor` and `brew capture` (F4.11's names); the Brewfile in `domain/brewfile.py` and `Layout.brewfile`; `profile sync` generating the Brewfile |
 | Bootstrap | `bootstrap.sh` installs Homebrew, then `brew install uv`; `system init` runs `brew install bash` and passes the Homebrew bash to the nvm and SDKMAN installers |
 | Shell | `brew shellenv` in macsetup-config's `shared/profile.zsh` |
 
@@ -28,9 +28,9 @@ class PackageManager(Protocol):
     def install_self(self) -> None: ...         # system init
     def shell(self) -> ShellContribution: ...   # PATH, env, shellenv for profile.zsh
     def sync(self, packages: Packages) -> None: ...
-    def diff(self, packages: Packages) -> Report: ...
-    def installed(self) -> Packages: ...        # for `packages diff --write`
-    def check(self, report: Report) -> None: ...  # doctor, presence only
+    def diff(self, packages: Packages) -> Report: ...  # `packages doctor`
+    def installed(self) -> Packages: ...        # for `packages capture`
+    def check(self, report: Report) -> None: ...  # presence of the manager itself
 
 class RuntimeManager(Protocol):
     name: str                                   # "uv", "nvm", "sdkman"
@@ -39,14 +39,19 @@ class RuntimeManager(Protocol):
     def install_self(self) -> None: ...
     def install(self, spec: str) -> str | None: ...  # resolved version, None = skipped
     def set_default(self, version: str) -> None: ...
-    def check(self, report: Report) -> None: ...
+    def installed(self) -> list[str]: ...       # read offline, for `system doctor`
+    def default(self) -> str | None: ...        # the installed default, offline
+    def check(self, report: Report) -> None: ...  # presence of the manager itself
 ```
 
 A registry maps each manager name to its adapter. `HostConfig`, `system sync`,
 `system init` and `doctor` iterate over the registry instead of naming tools.
 The shared loop (install each spec, skip and log a failure, set the first
 installed one as default, exit 1 if anything was skipped) is written once and
-keeps the `system sync` invariant.
+keeps the `system sync` invariant. So is the doctor's loop over the same
+runtimes: it matches each configured spec against `installed()` by F4.11's
+offline rule (exact, or a prefix up to `.`, `+` or `-`) and compares `default()`
+with the one `system sync` would set.
 
 ## Standard config
 
@@ -103,15 +108,19 @@ default = "21"
 
 | Today | After |
 | -- | -- |
-| `brew sync`, `brew diff [--write]` | `packages sync`, `packages diff [--write]`, delegating to the host's adapter |
+| `brew sync`, `brew doctor`, `brew capture` (F4.11) | `packages apply`, `packages doctor`, `packages capture`, delegating to the host's adapter |
 | `brew relay` | stays `brew relay`: it is a Homebrew patch, not a package operation, and refuses on a host whose manager is not `brew` |
 | `system init` installs shkit, oh-my-zsh, `brew install bash`, nvm, SDKMAN | installs shkit, oh-my-zsh and the host's package manager (`install_self`) |
 | `system sync` installs runtime versions | first installs each enabled runtime manager that is absent (`install_self`), then its versions |
 | `sync`: config, profile, brew, system | config, profile, packages, system |
+| `doctor`: config, system, profile, brew | config, system, profile, packages |
 
 Installing the runtime managers moves from `init` to `system sync` because of
-ordering. `packages sync` runs first, so whatever the host's packages provide,
+ordering. `packages apply` runs first, so whatever the host's packages provide,
 `bash` included, is on `PATH` before nvm or SDKMAN installs.
+
+`packages apply` is named so from the start; F5.8 renames `profile sync` and
+`system sync` to `apply` too, and the root `sync` keeps its name.
 
 `profile sync` renders the package manager's `shell()` contribution (its
 shellenv, `PATH` and env) before the host's raw `profile.zsh`. That replaces the
@@ -121,11 +130,24 @@ The Brewfile becomes the Homebrew adapter's private file. `Layout.brewfile`
 becomes a per-adapter state path under the product home, and `profile sync`
 stops generating it.
 
+## Doctor
+
+F4.11's rule carries over: `drift` is exactly a change that group's `sync` would
+make, `warning` is advisory, and `error` means macsetup cannot act. Under E5
+that places the managers:
+
+- An enabled runtime whose manager is absent is `drift` in `system doctor`,
+  since `system sync` now installs it (S5.2.2).
+- An absent package manager is an `error` in `packages doctor`, naming
+  `macsetup system init`, since no `sync` installs it. That is how
+  `system doctor` reports a missing Homebrew today.
+- Version records come from the adapters; their names and statuses are F4.11's.
+
 ## bash
 
 The nvm and SDKMAN adapters run their installers with the `bash` found on
 `PATH`. Which bash that is belongs to the host's config: a host that needs bash
-4 or later lists `bash` in its packages. Because `packages sync` runs before
+4 or later lists `bash` in its packages. Because `packages apply` runs before
 `system sync`, it is already installed. macsetup no longer runs
 `brew install bash`.
 

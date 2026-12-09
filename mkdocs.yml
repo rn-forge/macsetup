@@ -119,6 +119,8 @@ nav:
               - F5.4 — Standard packages and runtime tables: specs/epics/E5-adapters/F5.4-standard-config.md
               - F5.5 — Bootstrap without Homebrew: specs/epics/E5-adapters/F5.5-bootstrap.md
               - F5.6 — MacPorts adapter: specs/epics/E5-adapters/F5.6-macports.md
+              - F5.7 — The order sync runs in is written down and visible: specs/epics/E5-adapters/F5.7-sync-order.md
+              - F5.8 — apply is the group verb; sync pulls, then applies: specs/epics/E5-adapters/F5.8-apply-verb.md
               - E5 — Design: specs/epics/E5-adapters/design.md
       - 'Plan: adopting agentkit practices in macsetup': specs/agentkit-alignment.md
       - 'Plan: macsetup becomes a kiln `python-tool`': specs/python-tool-port.md

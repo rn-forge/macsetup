@@ -5,9 +5,11 @@
 | **Status** | planned |
 
 Host configuration moves to one TOML file per level in `macsetup-config`, with
-each tool's table on a host extending shared presets for that tool. The E4
-features on this release ship together as `6.0.0`, because the config format
-changes incompatibly. `5.0.0` was tagged but never deployed; presets
+each tool's table on a host extending shared presets for that tool. E5 then puts
+package and runtime managers behind adapters, with standard tables and `apply`
+as the group verb. The E4 and E5 features on this release ship together as
+`6.0.0`, because the config format and commands change incompatibly. `5.0.0` was
+tagged but never deployed; presets
 ([F4.8](../../specs/epics/E4-host-toml/F4.8-presets.md)), then tool tables
 ([F4.9](../../specs/epics/E4-host-toml/F4.9-tool-tables.md)), superseded its
 format before the cutover.
@@ -32,6 +34,14 @@ format before the cutover.
 | [F4.9 — One table per tool, extending shared presets](../../specs/epics/E4-host-toml/F4.9-tool-tables.md) | E4 | Closed |
 | [F4.10 — Config model on pydantic](../../specs/epics/E4-host-toml/F4.10-pydantic-model.md) | E4 | New |
 | [F4.11 — doctor is the one check verb](../../specs/epics/E4-host-toml/F4.11-doctor-surface.md) | E4 | New |
+| [F5.1 — Adapter contracts and the standard config](../../specs/epics/E5-adapters/F5.1-contracts.md) | E5 | New |
+| [F5.2 — Runtime managers behind adapters](../../specs/epics/E5-adapters/F5.2-runtime-managers.md) | E5 | New |
+| [F5.3 — Packages behind a package-manager adapter](../../specs/epics/E5-adapters/F5.3-package-manager.md) | E5 | New |
+| [F5.4 — Standard packages and runtime tables](../../specs/epics/E5-adapters/F5.4-standard-config.md) | E5 | New |
+| [F5.5 — Bootstrap without Homebrew](../../specs/epics/E5-adapters/F5.5-bootstrap.md) | E5 | New |
+| [F5.6 — MacPorts adapter](../../specs/epics/E5-adapters/F5.6-macports.md) | E5 | New |
+| [F5.7 — The order sync runs in is written down and visible](../../specs/epics/E5-adapters/F5.7-sync-order.md) | E5 | New |
+| [F5.8 — apply is the group verb; sync pulls, then applies](../../specs/epics/E5-adapters/F5.8-apply-verb.md) | E5 | New |
 
 <!-- END derived scope -->
 
@@ -57,6 +67,12 @@ format before the cutover.
 - A runtime is installed only when the host has its `uv`, `nvm` or `sdkman`
   table.
 - Invalid config makes the commands that read it fail.
+- The tool tables become `[packages]`, `[python]`, `[node]` and `[java]`, each
+  with a `manager` (E5).
+- `brew sync` becomes `packages apply`, and `profile sync` and `system sync`
+  become `profile apply` and `system apply`; the old names are gone (E5).
+- `bootstrap.sh` no longer installs Homebrew; `system init` installs the host's
+  package manager (E5).
 
 ## Progress
 

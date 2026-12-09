@@ -8,12 +8,14 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F5.1 — Adapter contracts and the standard config](F5.1-contracts.md) | New | — | 2 New |
-| [F5.2 — Runtime managers behind adapters](F5.2-runtime-managers.md) | New | — | 3 New |
-| [F5.3 — Packages behind a package-manager adapter](F5.3-package-manager.md) | New | — | 3 New |
-| [F5.4 — Standard packages and runtime tables](F5.4-standard-config.md) | New | — | 2 New |
-| [F5.5 — Bootstrap without Homebrew](F5.5-bootstrap.md) | New | — | 2 New |
-| [F5.6 — MacPorts adapter](F5.6-macports.md) | New | deferred | 2 New |
+| [F5.1 — Adapter contracts and the standard config](F5.1-contracts.md) | New | release-4 | 2 New |
+| [F5.2 — Runtime managers behind adapters](F5.2-runtime-managers.md) | New | release-4 | 3 New |
+| [F5.3 — Packages behind a package-manager adapter](F5.3-package-manager.md) | New | release-4 | 3 New |
+| [F5.4 — Standard packages and runtime tables](F5.4-standard-config.md) | New | release-4 | 2 New |
+| [F5.5 — Bootstrap without Homebrew](F5.5-bootstrap.md) | New | release-4 | 2 New |
+| [F5.6 — MacPorts adapter](F5.6-macports.md) | New | release-4 | 2 New |
+| [F5.7 — The order sync runs in is written down and visible](F5.7-sync-order.md) | New | release-4 | 2 New |
+| [F5.8 — apply is the group verb; sync pulls, then applies](F5.8-apply-verb.md) | New | release-4 | 1 New |
 
 <!-- END derived features -->
 
@@ -25,8 +27,10 @@ one package manager among others, so a host such as rohitmacbook can move to
 MacPorts by changing its config. macsetup itself no longer needs Homebrew to be
 installed: bootstrap installs uv on its own, and `system init` installs the
 package manager the host names. The design is in [design.md](design.md); the
-format and contracts are decided in F5.1. The command and format changes are
-incompatible, so the epic ships as a major release.
+format and contracts are decided in F5.1. E5 builds on Release 4 as it ships:
+F4.9's tool tables, F4.10's pydantic model and F4.11's doctors and command
+names. The command and format changes are incompatible, so the epic ships in
+[Release 4](../../../releases/release-4/index.md)'s `6.0.0`, with E4.
 
 ## Considered and rejected
 
