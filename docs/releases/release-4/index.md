@@ -30,6 +30,8 @@ format before the cutover.
 | [F4.6 — Align with pykit](../../specs/epics/E4-host-toml/F4.6-align-pykit.md) | E4 | Closed |
 | [F4.8 — Shared presets a host includes](../../specs/epics/E4-host-toml/F4.8-presets.md) | E4 | Closed |
 | [F4.9 — One table per tool, extending shared presets](../../specs/epics/E4-host-toml/F4.9-tool-tables.md) | E4 | Closed |
+| [F4.10 — Config model on pydantic](../../specs/epics/E4-host-toml/F4.10-pydantic-model.md) | E4 | New |
+| [F4.11 — doctor is the one check verb](../../specs/epics/E4-host-toml/F4.11-doctor-surface.md) | E4 | New |
 
 <!-- END derived scope -->
 
@@ -37,7 +39,8 @@ format before the cutover.
 
 - [ADR-0001](../../adr/ADR-0001.md): host configuration is one TOML file per
   level, read and merged with `rn-forge-commons` (`DocumentUtils`,
-  `DictUtils.merge_layers`, `StrictDataclassMixin`); no dependency is added.
+  `DictUtils.merge_layers`) and validated with its pydantic `StrictModel`,
+  every failure reported at once.
 - [ADR-0002](../../adr/ADR-0002.md): shared holds presets a host includes;
   supersedes ADR-0001's merge of shared into every host, `brew.exclude` and
   `runtimes.enabled`.

@@ -18,6 +18,8 @@
 | [F4.7 — Command context from rn-forge-cli](F4.7-cli-context.md) | New | deferred | 2 New |
 | [F4.8 — Shared presets a host includes](F4.8-presets.md) | Closed | release-4 | 2 Closed |
 | [F4.9 — One table per tool, extending shared presets](F4.9-tool-tables.md) | Closed | release-4 | 3 Closed |
+| [F4.10 — Config model on pydantic](F4.10-pydantic-model.md) | New | release-4 | 2 New |
+| [F4.11 — doctor is the one check verb](F4.11-doctor-surface.md) | New | release-4 | 4 New |
 
 <!-- END derived features -->
 
