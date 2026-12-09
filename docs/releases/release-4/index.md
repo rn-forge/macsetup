@@ -56,6 +56,10 @@ format before the cutover.
   `runtimes.enabled`.
 - [ADR-0003](../../adr/ADR-0003.md): one table per tool, each extending shared
   presets with `extends` and `exclude`; supersedes ADR-0002.
+- ADR-0004, to be written by
+  [S5.1.1](../../specs/epics/E5-adapters/F5.1-contracts.md): packages and
+  runtimes are standard tables served by adapters; supersedes ADR-0003's table
+  names.
 
 ## Breaking changes
 
@@ -69,6 +73,11 @@ format before the cutover.
 - Invalid config makes the commands that read it fail.
 - The tool tables become `[packages]`, `[python]`, `[node]` and `[java]`, each
   with a `manager` (E5).
+- The read-only checks are each group's `doctor`: `profile check`, `brew diff`
+  and `config status` become `profile doctor`, `packages doctor` and
+  `config doctor`, and `system doctor` checks runtime versions, not only
+  presence (F4.11, E5).
+- `brew diff --write` becomes `packages capture` (F4.11, E5).
 - `brew sync` becomes `packages apply`, and `profile sync` and `system sync`
   become `profile apply` and `system apply`; the old names are gone (E5).
 - `bootstrap.sh` no longer installs Homebrew; `system init` installs the host's
@@ -76,13 +85,14 @@ format before the cutover.
 
 ## Progress
 
-F4.1–F4.4, F4.6 and F4.8 closed. F4.9 is new. F4.5 waits on S4.5.3, the cutover,
-which ships `6.0.0`.
+F4.1–F4.4, F4.6, F4.8 and F4.9 closed. F4.10, F4.11 and E5's F5.1–F5.8 are new.
+F4.5 waits on S4.5.3, the cutover, which ships `6.0.0` once the rest closes;
+only S5.6.2 follows it.
 
 ## Commits
 
 ```bash
-git log --oneline -E --grep='S4\.|F4\.|E4'
+git log --oneline -E --grep='S[45]\.|F[45]\.|E[45]'
 ```
 
 ## Exit criteria
