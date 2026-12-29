@@ -51,14 +51,16 @@ Sync runs these steps in order:
 
 1. `macsetup config pull` fast-forwards configuration. If it had to clone the
    checkout, sync stops so you can inspect it before applying anything.
-1. `macsetup profile sync` renders `[env]` exports, the plugin line, and the
-   shared and host profiles, patches `.zprofile` and `.zshrc`, and installs
-   the bundled theme and keybindings.
+1. `macsetup profile sync` renders the tool tables (env, theme, path, plugins,
+   sources), and the shared and host profiles, patches `.zprofile` and
+   `.zshrc`, and installs the bundled theme and keybindings.
 1. `macsetup brew sync` installs and removes packages to match the Brewfile
-   generated from the merged `[brew]` tables.
+   generated from the merged `[brew]` table; a host without `[brew]` is not
+   managed and the step is skipped.
 1. `macsetup system sync` installs the configured Python, Node.js, and Java
-   versions for the runtimes the host enables; a runtime that is not enabled
-   is skipped without failing. Unresolved or failed versions are skipped while
+   versions for the runtimes the host enables, those whose table (`uv`, `nvm`,
+   `sdkman`) is on, with the default first; a runtime that is not enabled is
+   skipped without failing. Unresolved or failed versions are skipped while
    the remaining versions continue; the command exits nonzero after all
    attempts if any were skipped.
 
@@ -93,8 +95,11 @@ Doctor-style checks use these exit codes:
 
 `brew diff --write` is a mutation rather than a report: it edits the current
 host's `[brew]` lists in `macsetup.toml` in place, keeping comments, adding
-installed packages that are missing. It never copies shared entries and never
-edits `exclude`. Without `--write`, drift shows the proposed edit as a diff.
+installed packages that are missing. It never copies an entry from a preset the
+table extends, never adds an excluded one, never edits `extends` or `exclude`,
+and creates `[brew]` only when the host file has none and packages are left to
+add. A host without `[brew]`, or with `enabled = false`, is reported as not
+managed. Without `--write`, drift shows the proposed edit as a diff.
 
 ## Configuration
 

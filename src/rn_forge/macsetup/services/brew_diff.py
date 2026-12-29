@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tempfile
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, cast
 
@@ -18,14 +18,20 @@ from rn_forge.macsetup.domain.brewfile import (
     installed_packages,
     render_brewfile,
 )
-from rn_forge.macsetup.domain.host_config import HostConfigError
+from rn_forge.macsetup.domain.host_config import (
+    Brew,
+    HostConfigError,
+    build_host_config,
+)
 from rn_forge.macsetup.domain.layout import Layout
 from rn_forge.macsetup.domain.report import Report, Status
 from rn_forge.macsetup.services.host_config import host_config_paths, load_host_config
 
 __all__ = [
+    "UNMANAGED",
     "BrewEdit",
     "brew_diff",
+    "brew_disabled",
     "generate_brewfile",
     "plan_host_brew",
     "write_host_brew",
@@ -34,6 +40,7 @@ __all__ = [
 PACKAGES = "packages"
 _KEYS = ("taps", "formulae", "casks")
 _CLEANUP_TAIL = "Would `brew cleanup`:"
+UNMANAGED = "brew is not managed on this host (no [brew] table)"
 
 
 def generate_brewfile(layout: Layout, host: str) -> Path:
@@ -47,7 +54,9 @@ def generate_brewfile(layout: Layout, host: str) -> Path:
     """
     config = load_host_config(layout, host)
     layout.product_home.mkdir(parents=True, exist_ok=True)
-    PathUtils.atomic_write(render_brewfile(config.brew), layout.brewfile, mode=0o644)
+    PathUtils.atomic_write(
+        render_brewfile(config.brew or Brew()), layout.brewfile, mode=0o644
+    )
     return layout.brewfile
 
 
@@ -70,7 +79,9 @@ def brew_diff(
 ) -> Report:
     """Report drift between installed packages and the Brewfile generated from config.
 
-    An invalid `macsetup.toml` is one error finding, and `brew` is not run.
+    An invalid `macsetup.toml` is one error finding, and `brew` is not run. A host
+    without a `[brew]` table (or with `enabled = false`) is one OK finding,
+    `brew-unmanaged`, and `brew` is not run either.
 
     Args:
         layout: Where the config checkout is.
@@ -83,8 +94,12 @@ def brew_diff(
     report = Report("brew")
     try:
         brewfile = str(generate_brewfile(layout, host))
+        managed = load_host_config(layout, host).brew is not None
     except HostConfigError as error:
         report.add(Status.ERROR, PACKAGES, "host-config", error.message)
+        return report
+    if not managed:
+        report.add(Status.OK, PACKAGES, "brew-unmanaged", UNMANAGED)
         return report
     check = runner.run(["brew", "bundle", "check", f"--file={brewfile}", "--verbose"])
     if show_output is not None:
@@ -169,9 +184,10 @@ def _edit_document(doc: Any, wanted: Mapping[str, list[str]]) -> None:
 def plan_host_brew(layout: Layout, host: str, runner: CommandRunner) -> BrewEdit:
     """Plan the edit of the host's `macsetup.toml` `[brew]` lists to match the installed packages.
 
-    Comments and key order on kept entries survive. Entries in the shared
-    `macsetup.toml` are never copied into the host, and `brew.exclude` is left
-    alone. Nothing is written.
+    Comments and key order on kept entries survive. Entries in the presets the
+    host's `[brew]` extends, and the names in its `exclude`, are never added to
+    the host. `[brew]` is created only when some package is left to add. Nothing
+    is written.
 
     Raises:
         AppException: The checkout is missing, the host name is invalid, or a
@@ -207,20 +223,50 @@ def plan_host_brew(layout: Layout, host: str, runner: CommandRunner) -> BrewEdit
         text = target.read_text(encoding="utf-8") if target.is_file() else ""
     installed = installed_packages(text, set(listed.stdout.splitlines()))
     shared_path, _ = host_config_paths(layout, host)
-    shared = _lists(DocumentUtils.read(shared_path, missing_ok=True).get("brew"))
+    shared = DocumentUtils.read(shared_path, missing_ok=True)
+
+    def presets_of(table: Any) -> tuple[dict[str, list[str]], list[str]]:
+        picked: dict[str, Any] = {}
+        if isinstance(table, Mapping):
+            brew = cast("Mapping[str, Any]", table)
+            for key in ("extends", "exclude"):
+                if key in brew:
+                    value = brew[key]
+                    picked[key] = value if isinstance(value, str) else list(value)
+        config = build_host_config(
+            shared,
+            {"brew": picked},
+            shared_source=str(shared_path),
+            host_source=str(path),
+        )
+        lists = _lists(asdict(config.brew)) if config.brew else {}
+        return lists, list(picked.get("exclude", []))
+
     if path.is_file():
         before = path.read_text(encoding="utf-8")
         doc: Any = DocumentUtils.read_document(path)
-        wanted = host_lists(installed, shared, _lists(doc.get("brew")))
+        presets, excluded = presets_of(doc.get("brew"))
+        wanted = host_lists(installed, presets, _lists(doc.get("brew")), excluded)
         _edit_document(doc, wanted)
         DocumentUtils.multiline_arrays(doc, "brew.taps", "brew.formulae", "brew.casks")
         return BrewEdit(path, before, DocumentUtils.serialize_document(path, doc))
-    wanted = host_lists(installed, shared, {})
+    wanted = host_lists(installed, presets_of(None)[0], {})
     lists = {key: names for key, names in wanted.items() if names}
+    if not lists:
+        return BrewEdit(path, "", "")
     after = DocumentUtils.dumps(
         {"brew": lists}, ConfigFormat.TOML, multiline_arrays=True
     )
     return BrewEdit(path, "", after)
+
+
+def brew_disabled(layout: Layout, host: str) -> bool:
+    """Whether the host's `macsetup.toml` has `[brew]` with `enabled = false`."""
+    path = _host_path(layout, host)
+    if not path.is_file():
+        return False
+    table: Any = DocumentUtils.read(path).get("brew")
+    return isinstance(table, Mapping) and table.get("enabled") is False  # pyright: ignore[reportUnknownMemberType]
 
 
 def write_host_brew(edit: BrewEdit) -> None:

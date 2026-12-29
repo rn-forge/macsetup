@@ -58,7 +58,7 @@ def init(force: bool = False) -> None:
         wiring.environment(),
         run,
         force=force,
-        enabled=config.runtimes.enabled,
+        enabled=config.enabled,
     )
     console.success("System setup complete !")
     console.info("behind a corporate network/Zscaler? run 'macsetup brew relay'")

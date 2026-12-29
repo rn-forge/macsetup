@@ -131,7 +131,7 @@ def system_sync(layout: Layout, config: HostConfig, runner: CommandRunner) -> bo
         runner: Runs `uv`, `nvm` and `sdk`.
 
     Returns:
-        True when nothing was skipped and every enabled runtime had versions.
+        True when nothing was skipped.
     """
     versions = enabled_versions(config)
     sync = {"python": _sync_python, "node": _sync_node, "java": _sync_java}
@@ -139,14 +139,6 @@ def system_sync(layout: Layout, config: HostConfig, runner: CommandRunner) -> bo
     for name in RUNTIMES:
         if name not in versions:
             console.info("{} not enabled for this host — skipping", name)
-            continue
-        if not versions[name]:
-            console.error(
-                "no {} versions configured — add runtimes.{}.versions to macsetup.toml",
-                name,
-                name,
-            )
-            results.append(False)
             continue
         results.append(sync[name](layout, versions[name], runner))
     return all(results)

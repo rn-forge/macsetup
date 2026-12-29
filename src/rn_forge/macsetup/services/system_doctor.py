@@ -165,7 +165,7 @@ def _check_config(report: Report, layout: Layout, host: str) -> list[str]:
         found.add(Status.ERROR, TOOLCHAIN, "host-config", error.message)
     else:
         found.add(Status.OK, TOOLCHAIN, "host-config", "macsetup.toml is valid")
-        enabled = list(config.runtimes.enabled)
+        enabled = list(config.enabled)
     report.extend(found)
     return enabled
 

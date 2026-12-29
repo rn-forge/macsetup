@@ -106,7 +106,40 @@ nav:
               - F4.5 — Migration and cutover: specs/epics/E4-host-toml/F4.5-migration-cutover.md
               - F4.6 — Align with pykit: specs/epics/E4-host-toml/F4.6-align-pykit.md
               - F4.7 — Command context from rn-forge-cli: specs/epics/E4-host-toml/F4.7-cli-context.md
+              - F4.8 — Shared presets a host includes: specs/epics/E4-host-toml/F4.8-presets.md
+              - F4.9 — One table per tool, extending shared presets: specs/epics/E4-host-toml/F4.9-tool-tables.md
+              - F4.10 — Config model on pydantic: specs/epics/E4-host-toml/F4.10-pydantic-model.md
+              - F4.11 — doctor is the one check verb: specs/epics/E4-host-toml/F4.11-doctor-surface.md
+              - F4.12 — One rn-forge home for the whole command: specs/epics/E4-host-toml/F4.12-one-rnf-home.md
+              - F4.13 — The standard --version flag: specs/epics/E4-host-toml/F4.13-version-flag.md
               - E4 — Design: specs/epics/E4-host-toml/design.md
+          - E5 — Package and runtime managers behind adapters:
+              - specs/epics/E5-adapters/index.md
+              - F5.1 — Adapter contracts and the standard config: specs/epics/E5-adapters/F5.1-contracts.md
+              - F5.2 — Runtime managers behind adapters: specs/epics/E5-adapters/F5.2-runtime-managers.md
+              - F5.3 — Packages behind a package-manager adapter: specs/epics/E5-adapters/F5.3-package-manager.md
+              - F5.4 — Standard packages and runtime tables: specs/epics/E5-adapters/F5.4-standard-config.md
+              - F5.5 — Bootstrap without Homebrew: specs/epics/E5-adapters/F5.5-bootstrap.md
+              - F5.6 — MacPorts adapter: specs/epics/E5-adapters/F5.6-macports.md
+              - F5.7 — The order sync runs in is written down and visible: specs/epics/E5-adapters/F5.7-sync-order.md
+              - F5.8 — apply is the group verb; sync pulls, then applies: specs/epics/E5-adapters/F5.8-apply-verb.md
+              - E5 — Design: specs/epics/E5-adapters/design.md
+          - E6 — macsetup moves to rn-tools:
+              - specs/epics/E6-rn-tools/index.md
+              - F6.1 — Scaffold: specs/epics/E6-rn-tools/F6.1-scaffold.md
+              - F6.2 — Decisions, design and specs: specs/epics/E6-rn-tools/F6.2-foundation-docs.md
+              - F6.3 — Design review: specs/epics/E6-rn-tools/F6.3-design-review.md
+              - F6.4 — Build-out: specs/epics/E6-rn-tools/F6.4-build-out.md
+              - F6.5 — Publish: specs/epics/E6-rn-tools/F6.5-publish.md
+              - F6.6 — Host cutover: specs/epics/E6-rn-tools/F6.6-host-cutover.md
+              - F6.7 — Archive: specs/epics/E6-rn-tools/F6.7-archive.md
+          - E7 — Config from any source:
+              - specs/epics/E7-config-sources/index.md
+              - F7.1 — The config source contract and settings: specs/epics/E7-config-sources/F7.1-contract-and-settings.md
+              - F7.2 — dir and git sources: specs/epics/E7-config-sources/F7.2-dir-and-git.md
+              - F7.3 — Hosts are optional: specs/epics/E7-config-sources/F7.3-layout.md
+              - F7.4 — A new user starts with no config: specs/epics/E7-config-sources/F7.4-getting-started.md
+              - E7 — Design: specs/epics/E7-config-sources/design.md
       - 'Plan: adopting agentkit practices in macsetup': specs/agentkit-alignment.md
       - 'Plan: macsetup becomes a kiln `python-tool`': specs/python-tool-port.md
       - Ideas:

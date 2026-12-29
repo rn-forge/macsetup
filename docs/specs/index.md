@@ -11,7 +11,7 @@ sections below are derived from the epic, feature and release pages by
 
 | Release | Status | Features |
 | -- | -- | -- |
-| [Release 4 — Host configuration in TOML](../releases/release-4/index.md) | planned | 1 Active · 5 Closed |
+| [Release 4 — Host configuration in TOML](../releases/release-4/index.md) | planned | 1 Active · 10 New · 7 Closed |
 | [Release 3 — The command is macsetup](../releases/release-3/index.md) | shipped (2026-12-03) | 1 Closed |
 | [Release 2 — shkit on every host](../releases/release-2/index.md) | shipped (2026-12-03) | 1 Closed |
 | [Release 1 — Python rnfmac](../releases/release-1/index.md) | shipped (2026-12-02) | 5 Closed |
@@ -20,11 +20,19 @@ sections below are derived from the epic, feature and release pages by
 
 Features with no Iteration, by State and epic.
 
+### New
+
+| Epic | Features |
+| -- | -- |
+| [E4 — Host configuration in TOML](epics/E4-host-toml/index.md) | [F4.13](epics/E4-host-toml/F4.13-version-flag.md) |
+| [E6 — macsetup moves to rn-tools](epics/E6-rn-tools/index.md) | [F6.3](epics/E6-rn-tools/F6.3-design-review.md), [F6.4](epics/E6-rn-tools/F6.4-build-out.md), [F6.5](epics/E6-rn-tools/F6.5-publish.md), [F6.6](epics/E6-rn-tools/F6.6-host-cutover.md), [F6.7](epics/E6-rn-tools/F6.7-archive.md) |
+| [E7 — Config from any source](epics/E7-config-sources/index.md) | [F7.1](epics/E7-config-sources/F7.1-contract-and-settings.md), [F7.2](epics/E7-config-sources/F7.2-dir-and-git.md), [F7.3](epics/E7-config-sources/F7.3-layout.md), [F7.4](epics/E7-config-sources/F7.4-getting-started.md) |
+
 ### Deferred
 
 | Epic | Features | Entry criteria |
 | -- | -- | -- |
-| [E4 — Host configuration in TOML](epics/E4-host-toml/index.md) | [F4.7](epics/E4-host-toml/F4.7-cli-context.md) | Per feature; see the epic. |
+| [E4 — Host configuration in TOML](epics/E4-host-toml/index.md) | [F4.7](epics/E4-host-toml/F4.7-cli-context.md), [F4.12](epics/E4-host-toml/F4.12-one-rnf-home.md) | Per feature; see the epic. |
 
 <!-- END derived board -->
 

@@ -8,8 +8,10 @@ from typing import Any
 import pytest
 
 from rn_forge.macsetup.domain.host_config import (
+    RUNTIMES,
     HostConfig,
     HostConfigError,
+    Runtime,
     build_host_config,
 )
 from rn_forge.macsetup.domain.layout import Layout
@@ -33,93 +35,183 @@ def write(path: Path, text: str) -> None:
     path.write_text(text)
 
 
-def test_empty_layers_build_an_empty_config() -> None:
+def presets(**tools: dict[str, Any]) -> dict[str, Any]:
+    return {"presets": tools}
+
+
+def test_no_tables_leave_every_tool_off() -> None:
     config = build({}, {})
     assert config == HostConfig()
-    assert config.env == {}
-    assert config.brew.formulae == []
-    assert config.runtimes.enabled == []
+    for name in ("profile", "omz", "brew", "uv", "nvm", "sdkman"):
+        assert getattr(config, name) is None
+    assert config.enabled == []
 
 
-def test_only_shared_and_only_host_load_alone() -> None:
-    assert build({"env": {"A": "1"}}, {}).env == {"A": "1"}
-    assert build({}, {"env": {"B": "2"}}).env == {"B": "2"}
+def test_a_tool_left_out_takes_nothing_even_with_a_default_preset() -> None:
+    shared = presets(
+        brew={"default": {"formulae": ["a"]}}, uv={"default": {"default": "3.15"}}
+    )
+    config = build(shared, {"omz": {}})
+    assert config.brew is None
+    assert config.uv is None
+    assert config.omz is not None
 
 
-def test_host_wins_env_scalar_and_both_keys_survive() -> None:
-    config = build({"env": {"A": "s", "B": "s"}}, {"env": {"A": "h", "C": "h"}})
-    assert config.env == {"A": "h", "B": "s", "C": "h"}
+def test_extends_a_string_takes_that_preset_alone() -> None:
+    shared = presets(brew={"default": {"formulae": ["d"]}, "dev": {"formulae": ["x"]}})
+    config = build(shared, {"brew": {"extends": "dev", "formulae": ["h"]}})
+    assert config.brew is not None
+    assert config.brew.formulae == ["x", "h"]
 
 
-def test_lists_union_shared_first_without_duplicates() -> None:
-    config = build(
-        {
-            "runtimes": {"python": {"versions": ["3.12", "3.13"]}},
-            "profile": {"omz_plugins": ["git", "z"]},
-            "brew": {"formulae": ["a", "b"]},
+def test_extends_a_list_merges_in_order_then_the_host() -> None:
+    shared = presets(
+        omz={
+            "a": {"theme": "ta", "plugins": ["git", "x"]},
+            "b": {"theme": "tb", "plugins": ["z", "x"]},
         },
-        {
-            "runtimes": {"python": {"versions": ["3.13", "3.14"]}},
-            "profile": {"omz_plugins": ["z", "fzf"]},
-            "brew": {"formulae": ["b", "c"]},
+        brew={
+            "a": {"casks": ["a", "x"], "env": {"K": "a", "ONLY_A": "a"}},
+            "b": {"casks": ["b", "x"], "env": {"K": "b", "H": "b"}},
+            "unused": {"casks": ["nope"]},
         },
     )
-    assert config.runtimes.python.versions == ["3.12", "3.13", "3.14"]
-    assert config.profile.omz_plugins == ["git", "z", "fzf"]
-    assert config.brew.formulae == ["a", "b", "c"]
+    host = {
+        "omz": {"extends": ["a", "b"], "plugins": ["h", "git"]},
+        "brew": {"extends": ["a", "b"], "casks": ["h", "a"], "env": {"H": "h"}},
+    }
+    config = build(shared, host)
+    assert config.omz is not None
+    assert config.omz.plugins == ["git", "x", "z", "h"]
+    assert config.omz.theme == "tb"
+    assert config.brew is not None
+    assert config.brew.casks == ["a", "x", "b", "h"]
+    assert config.brew.env == {"K": "b", "ONLY_A": "a", "H": "h"}
 
 
-def test_brew_exclude_removes_shared_taps_formulae_and_casks() -> None:
-    config = build(
-        {
-            "brew": {
-                "taps": ["t1", "t2"],
-                "formulae": ["f1", "f2"],
-                "casks": ["c1", "c2"],
-            }
-        },
-        {"brew": {"exclude": ["t1", "f2", "c1"], "formulae": ["f3"]}},
+def test_the_host_scalar_wins_over_every_preset() -> None:
+    shared = presets(omz={"default": {"theme": "shared"}})
+    config = build(shared, {"omz": {"theme": "host"}})
+    assert config.omz is not None
+    assert config.omz.theme == "host"
+
+
+def test_extends_left_out_applies_the_default_preset() -> None:
+    shared = presets(brew={"default": {"formulae": ["d"]}, "dev": {"formulae": ["x"]}})
+    config = build(shared, {"brew": {"formulae": ["h"]}})
+    assert config.brew is not None
+    assert config.brew.formulae == ["d", "h"]
+
+
+def test_extends_left_out_without_a_default_preset_takes_nothing() -> None:
+    shared = presets(brew={"dev": {"formulae": ["x"]}})
+    config = build(shared, {"brew": {"formulae": ["h"]}})
+    assert config.brew is not None
+    assert config.brew.formulae == ["h"]
+
+
+def test_extends_empty_takes_nothing_even_with_a_default_preset() -> None:
+    shared = presets(brew={"default": {"formulae": ["d"]}})
+    config = build(shared, {"brew": {"extends": [], "formulae": ["h"]}})
+    assert config.brew is not None
+    assert config.brew.formulae == ["h"]
+
+
+def test_exclude_removes_an_entry_from_every_list_of_the_tool() -> None:
+    shared = presets(
+        brew={"default": {"formulae": ["a", "dup"], "casks": ["dup", "c"]}},
+        omz={"default": {"plugins": ["git", "dup"]}},
     )
-    assert config.brew.taps == ["t2"]
-    assert config.brew.formulae == ["f1", "f3"]
-    assert config.brew.casks == ["c2"]
-    assert config.brew.exclude == ["t1", "f2", "c1"]
+    host = {
+        "brew": {"exclude": ["dup"], "taps": ["dup", "t"]},
+        "omz": {"exclude": ["git"]},
+    }
+    config = build(shared, host)
+    assert config.brew is not None
+    assert config.brew.formulae == ["a"]
+    assert config.brew.casks == ["c"]
+    assert config.brew.taps == ["t"]
+    assert config.omz is not None
+    assert config.omz.plugins == ["dup"]
 
 
-def test_runtimes_enabled_from_host_is_kept() -> None:
-    assert build(
-        {}, {"runtimes": {"enabled": ["python", "node"]}}
-    ).runtimes.enabled == [
-        "python",
-        "node",
-    ]
-    assert build({}, {}).runtimes.enabled == []
+def test_enabled_false_turns_the_tool_off_even_with_presets() -> None:
+    shared = presets(brew={"default": {"formulae": ["d"]}})
+    config = build(shared, {"brew": {"enabled": False}, "omz": {"enabled": True}})
+    assert config.brew is None
+    assert config.omz is not None
 
 
 @pytest.mark.parametrize(
-    ("shared", "host", "source", "key"),
+    ("default", "versions", "installed"),
     [
-        ({"brew": {"formula": []}}, {}, SHARED, "brew.formula"),
-        ({}, {"brew": {"formula": []}}, HOST, "brew.formula"),
+        ("3.15", ["3.14", "3.13"], ["3.15", "3.14", "3.13"]),
+        ("3.14", ["3.13", "3.14"], ["3.14", "3.13"]),
+        (None, ["3.14", "3.13"], ["3.14", "3.13"]),
+        ("3.15", [], ["3.15"]),
+    ],
+)
+def test_runtime_installed_puts_the_default_first(
+    default: str | None, versions: list[str], installed: list[str]
+) -> None:
+    assert Runtime(versions=versions, default=default).installed == installed
+
+
+def test_a_bare_runtime_table_takes_the_default_preset() -> None:
+    config = build(presets(uv={"default": {"default": "3.15"}}), {"uv": {}})
+    assert config.uv is not None
+    assert config.uv.installed == ["3.15"]
+    assert config.enabled == ["python"]
+
+
+def test_a_runtime_with_neither_default_nor_versions_is_an_error() -> None:
+    with pytest.raises(HostConfigError) as raised:
+        build({}, {"nvm": {}})
+    assert HOST in raised.value.message
+    assert "nvm" in raised.value.message
+
+
+def test_runtimes_map_and_enabled_follow_that_order() -> None:
+    assert RUNTIMES == {"python": "uv", "node": "nvm", "java": "sdkman"}
+    host = {"sdkman": {"versions": ["21"]}, "uv": {"default": "3.15"}}
+    config = build({}, host)
+    assert config.enabled == ["python", "java"]
+    assert config.runtime("java") == config.sdkman
+    assert config.runtime("node") is None
+
+
+@pytest.mark.parametrize(
+    ("shared", "host", "source", "needle"),
+    [
+        ({"brew": {}}, {}, SHARED, "brew"),
+        ({"presets": []}, {}, SHARED, "presets"),
+        ({"presets": {"brew": []}}, {}, SHARED, "brew"),
+        ({"presets": {"brew": {"a": []}}}, {}, SHARED, "a"),
+        ({"presets": {"bogus": {"a": {}}}}, {}, SHARED, "bogus"),
+        ({"presets": {"brew": {"a": {"enabled": True}}}}, {}, SHARED, "enabled"),
+        ({"presets": {"brew": {"a": {"extends": "b"}}}}, {}, SHARED, "extends"),
+        ({"presets": {"brew": {"a": {"exclude": ["x"]}}}}, {}, SHARED, "exclude"),
+        ({"presets": {"brew": {"a": {"formula": []}}}}, {}, SHARED, "formula"),
+        ({"presets": {"brew": {"a": {"formulae": "git"}}}}, {}, SHARED, "formulae"),
+        ({}, {"presets": {"brew": {"a": {}}}}, HOST, "presets"),
+        ({}, {"bogus": {}}, HOST, "bogus"),
+        ({}, {"brew": {"formula": []}}, HOST, "formula"),
         ({}, {"brew": {"formulae": "git"}}, HOST, "formulae"),
-        ({"profile": {"omz_plugins": "git"}}, {}, SHARED, "omz_plugins"),
-        ({"runtimes": {"enabled": ["python"]}}, {}, SHARED, "runtimes.enabled"),
-        ({"brew": {"exclude": ["x"]}}, {}, SHARED, "brew.exclude"),
-        ({}, {"runtimes": {"enabled": ["ruby"]}}, HOST, "runtimes.enabled"),
+        ({}, {"brew": []}, HOST, "brew"),
+        ({}, {"brew": {"extends": "missing"}}, HOST, "missing"),
+        ({}, {"brew": {"extends": ["missing"]}}, HOST, "missing"),
+        ({}, {"brew": {"extends": 3}}, HOST, "extends"),
+        ({}, {"brew": {"exclude": "git"}}, HOST, "exclude"),
+        ({}, {"brew": {"enabled": "no"}}, HOST, "enabled"),
     ],
 )
 def test_errors_name_the_file_and_key(
-    shared: dict[str, Any], host: dict[str, Any], source: str, key: str
+    shared: dict[str, Any], host: dict[str, Any], source: str, needle: str
 ) -> None:
     with pytest.raises(HostConfigError) as raised:
         build(shared, host)
     assert source in raised.value.message
-    assert key in raised.value.message
-
-
-def test_unknown_runtime_name_is_named() -> None:
-    with pytest.raises(HostConfigError, match="ruby"):
-        build({}, {"runtimes": {"enabled": ["ruby"]}})
+    assert needle in raised.value.message
 
 
 def test_paths(layout: Layout) -> None:
@@ -134,18 +226,23 @@ def test_load_with_both_files_absent(layout: Layout) -> None:
 
 def test_load_merges_files(layout: Layout) -> None:
     shared, host = host_config_paths(layout, "box")
-    write(shared, '[env]\nA = "s"\n[brew]\nformulae = ["a"]\ncasks = ["c"]\n')
-    write(host, '[env]\nA = "h"\n[brew]\nformulae = ["b"]\nexclude = ["c"]\n')
+    write(
+        shared,
+        '[presets.brew.default]\nformulae = ["a"]\ncasks = ["c"]\n'
+        '[presets.brew.default.env]\nA = "s"\n',
+    )
+    write(host, '[brew]\nformulae = ["b"]\n[brew.env]\nA = "h"\n')
     config = load_host_config(layout, "box")
-    assert config.env == {"A": "h"}
+    assert config.brew is not None
+    assert config.brew.env == {"A": "h"}
     assert config.brew.formulae == ["a", "b"]
-    assert config.brew.casks == []
+    assert config.brew.casks == ["c"]
 
 
 def test_load_only_host(layout: Layout) -> None:
     _, host = host_config_paths(layout, "box")
-    write(host, '[runtimes]\nenabled = ["java"]\n')
-    assert load_host_config(layout, "box").runtimes.enabled == ["java"]
+    write(host, '[sdkman]\nversions = ["21"]\n')
+    assert load_host_config(layout, "box").enabled == ["java"]
 
 
 def test_load_malformed_toml_names_the_path(layout: Layout) -> None:
@@ -162,4 +259,4 @@ def test_load_unknown_key_in_host_names_the_path(layout: Layout) -> None:
     with pytest.raises(HostConfigError) as raised:
         load_host_config(layout, "box")
     assert str(host) in raised.value.message
-    assert "brew.formula" in raised.value.message
+    assert "formula" in raised.value.message
