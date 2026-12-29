@@ -2,14 +2,15 @@
 
 |  |  |
 | -- | -- |
-| **State** | New |
+| **State** | Active |
+| **Start Date** | 2026-12-09 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F6.1 — Scaffold](F6.1-scaffold.md) | New | — | 1 New |
-| [F6.2 — Decisions, design and specs](F6.2-foundation-docs.md) | New | — | 4 New |
+| [F6.1 — Scaffold](F6.1-scaffold.md) | Closed | — | 1 Closed |
+| [F6.2 — Decisions, design and specs](F6.2-foundation-docs.md) | Closed | — | 4 Closed |
 | [F6.3 — Design review](F6.3-design-review.md) | New | — | 1 New |
 | [F6.4 — Build-out](F6.4-build-out.md) | New | — | 1 New |
 | [F6.5 — Publish](F6.5-publish.md) | New | — | 2 New |

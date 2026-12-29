@@ -20,6 +20,8 @@
 | [F4.9 — One table per tool, extending shared presets](F4.9-tool-tables.md) | Closed | release-4 | 3 Closed |
 | [F4.10 — Config model on pydantic](F4.10-pydantic-model.md) | New | release-4 | 2 New |
 | [F4.11 — doctor is the one check verb](F4.11-doctor-surface.md) | New | release-4 | 4 New |
+| [F4.12 — One rn-forge home for the whole command](F4.12-one-rnf-home.md) | New | deferred | 1 New |
+| [F4.13 — The standard --version flag](F4.13-version-flag.md) | New | — | 1 New |
 
 <!-- END derived features -->
 
